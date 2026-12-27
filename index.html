@@ -79,6 +79,7 @@ a{color:#f0c96a}
   .pn a{font-size:.9rem;padding:.6rem .7rem}
 }
 .ic{font-size:2rem;line-height:1;margin-bottom:6px}
+.llms{white-space:pre-wrap;background:#fbf5e4;border:1px solid #b89a5e;border-radius:10px;padding:14px;max-height:70vh;overflow:auto;font-size:.88rem;line-height:1.6;color:#3b2a1a}
 .detail{margin-top:.5rem}
 /* ทับธีมเดิม: กระดาษโบราณ หมึกน้ำตาล และลูกเล่นตามเนื้อเรื่อง */
 body{background:#f3ead2 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .4  0 0 0 0 .2  0 0 0 .07 0'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>");color:#3b2a1a;font-family:"Sarabun","Sukhumvit Set",Georgia,serif}
@@ -503,9 +504,18 @@ function show(){
   const page = PAGES.find(p => p.id === id) ? id : "overview";
   const main = document.getElementById("main");
   const i = PAGES.findIndex(p => p.id === page);
-  main.innerHTML = RENDER[page]() + `<h3>รายละเอียดเพิ่มเติม</h3>` + EXTRA[page] + `<div class="pn">${i > 0 ? `<a href="#${PAGES[i-1].id}">← ${PAGES[i-1].title}</a>` : "<span></span>"}${i < PAGES.length-1 ? `<a href="#${PAGES[i+1].id}">${PAGES[i+1].title} →</a>` : "<span></span>"}</div>`;
+  main.innerHTML = RENDER[page]() + `<h3>รายละเอียดเพิ่มเติม</h3>` + EXTRA[page] + (page === "ai" ? `<h3>ไฟล์ llms.txt</h3><p class="kv">ข้อมูลทั้งหมดของโลกในรูปแบบข้อความ คัดลอกไปวางในแชตเอไอได้เลย</p><button id="cp" class="toggle">คัดลอกทั้งหมด</button><pre id="llmsbox" class="llms">กำลังโหลด…</pre>` : "") + `<div class="pn">${i > 0 ? `<a href="#${PAGES[i-1].id}">← ${PAGES[i-1].title}</a>` : "<span></span>"}${i < PAGES.length-1 ? `<a href="#${PAGES[i+1].id}">${PAGES[i+1].title} →</a>` : "<span></span>"}</div>`;
   document.querySelectorAll("#links a").forEach(a => a.classList.toggle("active", a.dataset.id === page));
   document.getElementById("nav").classList.remove("open");
+  if (page === "ai") {
+    const box = document.getElementById("llmsbox");
+    fetch("llms.txt").then(r => { if (!r.ok) throw 0; return r.text(); })
+      .then(t => { box.textContent = t; })
+      .catch(() => { box.textContent = "โหลดไฟล์ไม่สำเร็จ ลองเปิดไฟล์ llms.txt โดยตรง"; });
+    document.getElementById("cp").onclick = () => {
+      navigator.clipboard.writeText(box.textContent).then(() => { document.getElementById("cp").textContent = "คัดลอกแล้ว"; });
+    };
+  }
   window.scrollTo(0, 0);
 }
 

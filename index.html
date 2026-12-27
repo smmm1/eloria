@@ -33,7 +33,7 @@ figure img{width:100%;height:auto;border-radius:8px;display:block}
 figcaption{font-size:.85rem;color:#666;margin-top:6px}
 .note{background:#FAEEDA;border-radius:10px;padding:10px 14px;font-size:.93rem}
 .toggle{display:none}
-@media (max-width:760px){.layout{grid-template-columns:1fr}nav{position:static;height:auto;border-right:0;border-bottom:1px solid #e5e5e0}nav .links{display:none}nav.open .links{display:block}.toggle{display:inline-block;margin-top:.5rem;padding:.4rem .8rem;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}main{padding:1.2rem}}
+@media (max-width:760px){.layout{grid-template-columns:1fr}nav{position:static;height:auto;border-right:0;border-bottom:1px solid #e5e5e0}nav .links{display:none}nav.open .links{display:block}.toggle{display:inline-block;margin-top:.5rem;padding:.4rem .8rem;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}main{padding:1rem .9rem}.grid{grid-template-columns:1fr}h2{font-size:1.3rem}h3{font-size:1rem}th,td{font-size:.85rem;padding:5px 7px}.card{padding:12px}figure{padding:6px}nav h1{font-size:1.2rem}}
 footer{color:#888;font-size:.85rem;padding:2rem 0}
 </style>
 </head>
@@ -149,7 +149,7 @@ function renderGeo(){
 function renderNations(){
   const cards = NATIONS.map(n => `
     <div class="card" id="${n.id}">
-      <img class="flag" src="data:image/svg+xml;utf8,${encodeURIComponent(n.flag)}" alt="ธง${n.name}">
+      <img class="flag" src="data:image/svg+xml;utf8,${encodeURIComponent(n.flag.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}" alt="ธง${n.name}">
       <h4>${n.name}</h4>
       <div class="kv"><b>ที่ตั้ง:</b> ${n.pos} · <b>เมืองหลวง:</b> ${n.capital}</div>
       <div class="kv"><b>การปกครอง:</b> ${n.gov}</div>

@@ -68,9 +68,13 @@ a{color:#f0c96a}
 .toggle{background:linear-gradient(90deg,#6b4b1c,#2a1f40);color:#f0c96a;border:1px solid #f0c96a;padding:.6rem 1rem;font-size:1rem;font-family:inherit}
 @media (max-width:760px){
   body{font-size:16px}
-  nav{border-right:0;border-bottom:2px solid #b8923a}
-  nav a{display:block;padding:.9rem;font-size:1.05rem}
-  nav.open .links{max-height:none}
+  nav{position:sticky;top:0;z-index:10;height:auto;border-right:0;border-bottom:2px solid #b8923a;padding:.6rem .8rem}
+  nav h1{font-size:1.3rem;margin:0}
+  nav .sub{display:none}
+  .toggle{display:none!important}
+  nav .links{display:flex!important;overflow-x:auto;gap:8px;padding:.5rem 0 .2rem;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav .links::-webkit-scrollbar{display:none}
+  nav a{display:inline-block;white-space:nowrap;flex:0 0 auto;margin:0;padding:.6rem .9rem;font-size:.95rem;border-radius:20px}
   h2{font-size:1.5rem}
   .pn a{font-size:.9rem;padding:.6rem .7rem}
 }

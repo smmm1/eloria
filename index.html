@@ -355,6 +355,8 @@ function renderNations(){
   return `<h2>ประเทศมนุษย์</h2>
   <p class="lead">มนุษย์ควบคุมที่ราบ เส้นทางหลัก และกองทัพส่วนใหญ่ ทุกประเทศยกเว้นมาริสมีท่าทีกดขี่ต่อผู้ไม่ใช่มนุษย์ในระดับต่างกัน</p>
   <figure><img src="${imgUrl(IMG.flags)}" alt="ธงและเมืองหลวงทั้งเจ็ดอาณาจักร"><figcaption>ธงและเมืองหลวงทั้งเจ็ดอาณาจักร</figcaption></figure>
+  <h3>เลือกอ่านรายประเทศ</h3>
+  <div class="grid">${NATIONS.map(n => `<a class="card tribe-link" href="pages/nation-${n.id}.html"><h4>${n.name}</h4><div class="kv">เมืองหลวง: ${n.capital} · ${n.pos}</div></a>`).join("")}</div>
   <div class="grid">${cards}</div>`;
 }
 
@@ -435,6 +437,8 @@ function renderDungeons(){
     <tr><th>ชื่อ</th><th>ที่ตั้ง</th><th>ความลึก</th><th>ศัตรูหลัก</th><th>ความอันตราย</th></tr>
     ${rows}
   </table></div>
+  <h3>เลือกอ่านรายดันเจี้ยน</h3>
+  <div class="grid">${DUNGEONS.map((d, i) => `<a class="card tribe-link" href="pages/dungeon-${String(i + 1).padStart(2, "0")}.html"><h4>${d[0]}</h4><div class="kv">${d[1]} · ${d[2]} · ความอันตราย: ${d[4]}</div></a>`).join("")}</div>
   <h3>สมาคมนักผจญภัย</h3>
   <div class="ranks">
     <div class="seal i"><span>เหล็ก</span>ระดับ 1</div>

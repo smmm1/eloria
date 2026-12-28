@@ -137,6 +137,9 @@ main>*{animation:rise .45s ease both}
 @media (max-width:760px){nav{background:#ebdfc0}nav a.active{box-shadow:none}}
 #q{width:100%;padding:.6rem .8rem;border:1px solid var(--gold-soft);border-radius:10px;background:transparent;color:var(--ink);font:inherit;margin:.4rem 0 .6rem}
 #q:focus{outline:2px solid var(--gold)}
+.tribe-link{display:block;text-decoration:none;color:inherit}
+.tribe-link img{width:100%;height:auto;border-radius:10px;border:1px solid var(--gold-soft);margin-bottom:8px;aspect-ratio:3/4;object-fit:cover;object-position:center top}
+.tribe-link h4{color:#5a2e0e}
 #res{display:flex;flex-direction:column;gap:4px;margin-bottom:.8rem}
 #res a{padding:.4rem .6rem;border-radius:8px}
 #res small{opacity:.7}
@@ -360,6 +363,8 @@ function renderTribes(){
   return `<h2>เผ่าที่ไม่ใช่มนุษย์</h2>
   <p class="lead">ทุกเผ่ามีสายวิวัฒนาการของตัวเอง ข้ามสายไม่ได้ ท่าทีต่อมนุษย์ส่วนใหญ่คือระแวงและป้องกันตัว</p>
   <figure><img src="${imgUrl(IMG.sheet)}" alt="ชีตตัวละครเผ่าพันธุ์"><figcaption>ชีตตัวละครเผ่าพันธุ์</figcaption></figure>
+  <h3>เลือกอ่านรายเผ่า</h3>
+  <div class="grid tribe-grid">${TRIBES.map((t, i) => `<a class="card tribe-link" href="pages/tribe-${String(i + 1).padStart(2, "0")}.html"><img src="images/tribes/tribe-${String(i + 1).padStart(2, "0")}.jpg" alt="เผ่า${t[0]}"><h4>${t[0]}</h4><div class="kv">${t[1]} · ${t[2]}</div></a>`).join("")}</div>
   <div style="overflow:auto"><table>
     <tr><th>เผ่า (ชื่อเผ่า)</th><th>ที่ตั้ง</th><th>สายวิวัฒนาการ</th><th>ผู้นำ</th><th>เศรษฐกิจ</th></tr>
     ${rows}

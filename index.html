@@ -171,7 +171,16 @@ figure{border:1px solid var(--gold-soft);padding:12px;margin:1.6rem 0}
 .tag{background:transparent!important;border:1px solid var(--gold-soft)}
 .llms{border:1px solid var(--gold-soft);padding:18px}
 .copybtn{background:rgba(90,46,14,.9)}
+/* อ่านง่ายขึ้น: ย่อหน้าสั้นลง ตารางบนมือถือเรียงเป็นบล็อก */
+main p{margin:1.1em 0}
+main li{margin:.5em 0;line-height:1.8}
+main ul{padding-left:1.2em}
 @media (max-width:760px){
+  table,tbody{display:block;width:100%}
+  tr{display:block;border:1px solid var(--gold-soft);border-radius:10px;padding:8px 10px;margin:10px 0}
+  tr:has(th){display:none}
+  td{display:block;border:0!important;padding:4px 0;line-height:1.75}
+  td+td{border-top:1px dashed var(--gold-soft)!important;padding-top:6px}
   nav{background:rgba(243,234,210,.7)!important}
   p{max-width:none}
   h2{margin-bottom:1rem}

@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>เอโลเรีย · สารบัญโลก</title>
+<meta name="description" content="สารบัญโลกเอโลเรีย: ประเทศมนุษย์ 7 แห่ง เผ่าที่ไม่ใช่มนุษย์ 18 เผ่า ดันเจี้ยน 6 แห่ง เศรษฐกิจ ประวัติศาสตร์ และตัวละครผู้เล่น">
+<meta property="og:title" content="เอโลเรีย · สารบัญโลก">
+<meta property="og:description" content="โลกแฟนตาซีที่มนุษย์และเผ่าอื่นอยู่ร่วมกันด้วยความไม่ไว้ใจ">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://eloria-site.pages.dev/">
+<meta property="og:image" content="https://eloria-site.pages.dev/แผนที่ทวีปอาริสเทียแห่งเอโลเรีย.png">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,"Sarabun",sans-serif;color:#222;background:#fafaf7;line-height:1.7}
@@ -129,6 +135,11 @@ main>*{animation:rise .45s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){main>*{animation:none}}
 @media (max-width:760px){nav{background:#ebdfc0}nav a.active{box-shadow:none}}
+#q{width:100%;padding:.6rem .8rem;border:1px solid var(--gold-soft);border-radius:10px;background:transparent;color:var(--ink);font:inherit;margin:.4rem 0 .6rem}
+#q:focus{outline:2px solid var(--gold)}
+#res{display:flex;flex-direction:column;gap:4px;margin-bottom:.8rem}
+#res a{padding:.4rem .6rem;border-radius:8px}
+#res small{opacity:.7}
 /* ดีไซน์ใหม่: โปร่งใส อ่านง่าย เว้นย่อหน้าชัด */
 :root{--ink:#2b1d0e;--gold:#9a6b2f;--gold-soft:rgba(154,107,47,.45)}
 body{background-color:transparent;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><path d='M80 50 L86 74 L110 80 L86 86 L80 110 L74 86 L50 80 L74 74 Z' fill='%23b89a5e' fill-opacity='0.12'/><circle cx='20' cy='24' r='1.6' fill='%23b89a5e' fill-opacity='0.3'/><circle cx='142' cy='138' r='1.6' fill='%23b89a5e' fill-opacity='0.3'/></svg>");background-size:160px 160px;color:var(--ink);line-height:1.9;font-size:17px}
@@ -173,6 +184,8 @@ figure{border:1px solid var(--gold-soft);padding:12px;margin:1.6rem 0}
 <nav id="nav">
 <h1>เอโลเรีย</h1>
 <div class="sub">สารบัญโลกในเรื่อง</div>
+<input id="q" type="search" placeholder="ค้นหาประเทศ เผ่า ดันเจี้ยน…" aria-label="ค้นหา">
+<div id="res"></div>
 <button class="toggle" onclick="document.getElementById('nav').classList.toggle('open')">เมนู</button>
 <div class="links" id="links"></div>
 </nav>
@@ -588,6 +601,23 @@ function show(){
   }
   window.scrollTo(0, 0);
 }
+
+// ค้นหาข้ามหมวด
+const SEARCH_INDEX = [
+  ...NATIONS.map(n => ({ t: n.name, s: "ประเทศ", u: `pages/nation-${n.id}.html`, k: [n.name, n.capital, ...n.leaders.map(l => l[0])].join(" ") })),
+  ...TRIBES.map((t, i) => ({ t: t[0], s: "เผ่า", u: `pages/tribe-${String(i + 1).padStart(2, "0")}.html`, k: [t[0], t[1], t[2], t[4]].join(" ") })),
+  ...DUNGEONS.map((d, i) => ({ t: d[0], s: "ดันเจี้ยน", u: `pages/dungeon-${String(i + 1).padStart(2, "0")}.html`, k: [d[0], d[1], d[3]].join(" ") })),
+  ...PAGES.filter(p => p.id !== "ai").map(p => ({ t: p.title, s: "หน้า", u: `#${p.id}`, k: p.title }))
+];
+document.getElementById("q").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  const res = document.getElementById("res");
+  if (!q) { res.innerHTML = ""; return; }
+  const hits = SEARCH_INDEX.filter(x => (x.t + " " + x.k).toLowerCase().includes(q)).slice(0, 12);
+  res.innerHTML = hits.length
+    ? hits.map(h => `<a href="${h.u}">${h.t} <small>(${h.s})</small></a>`).join("")
+    : `<p class="kv">ไม่พบ "${e.target.value}"</p>`;
+});
 
 document.getElementById("links").innerHTML = PAGES.map(p => `<a href="#${p.id}" data-id="${p.id}">${p.title}</a>`).join("");
 document.body.style.setProperty("--bgimg", `url("${imgUrl(IMG.map)}")`);

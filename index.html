@@ -129,6 +129,43 @@ main>*{animation:rise .45s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){main>*{animation:none}}
 @media (max-width:760px){nav{background:#ebdfc0}nav a.active{box-shadow:none}}
+/* ดีไซน์ใหม่: โปร่งใส อ่านง่าย เว้นย่อหน้าชัด */
+:root{--ink:#2b1d0e;--gold:#9a6b2f;--gold-soft:rgba(154,107,47,.45)}
+body{background-color:#f3ead2;background-image:linear-gradient(rgba(243,234,210,.80),rgba(243,234,210,.90)),var(--bgimg,none);background-size:cover;background-attachment:fixed;background-position:center;color:var(--ink);line-height:1.9;font-size:17px}
+nav{background:rgba(243,234,210,.55)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-right:1px solid var(--gold-soft)!important}
+nav a{background:transparent}
+nav a.active{background:rgba(90,46,14,.9)!important;color:#f5ecd2!important}
+main{max-width:1000px}
+h2{margin:.2rem 0 1.4rem;padding-bottom:.6rem}
+h3{margin:2.4rem 0 .9rem;font-size:1.2rem}
+p{margin:1em 0;max-width:72ch;line-height:1.95}
+p.lead{max-width:none;margin:0 0 1.6em;font-size:1.08rem}
+.card,figure,.note,.llms,.oracle{background:transparent!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.card{border:1px solid var(--gold-soft);box-shadow:none!important;border-radius:14px;padding:18px 20px;margin-bottom:4px}
+.card:hover{transform:none}
+.card h4{margin:0 0 .5em}
+.kv{margin:.55em 0;line-height:1.85}
+.grid{gap:22px}
+.detail{gap:22px;margin-top:.8rem}
+table{background:transparent!important}
+th{background:transparent!important;border-bottom:2px solid var(--gold)!important;color:#5a2e0e}
+th,td{border-color:var(--gold-soft)!important;padding:10px 12px}
+td{line-height:1.8}
+figure{border:1px solid var(--gold-soft);padding:12px;margin:1.6rem 0}
+.note{border:1px dashed var(--gold)!important;color:var(--ink)!important}
+.oracle{border-color:var(--gold)!important;font-size:1.15rem;padding:1.2rem 1.6rem}
+.pn a{background:transparent!important;border:1px solid var(--gold)}
+.pn{border-top:1px solid var(--gold-soft)!important;margin-top:3rem}
+.step{background:transparent!important;border:1px solid var(--gold-soft)}
+.tag{background:transparent!important;border:1px solid var(--gold-soft)}
+.llms{border:1px solid var(--gold-soft);padding:18px}
+.copybtn{background:rgba(90,46,14,.9)}
+@media (max-width:760px){
+  nav{background:rgba(243,234,210,.7)!important}
+  p{max-width:none}
+  h2{margin-bottom:1rem}
+  .card{padding:14px 16px}
+}
 </style>
 </head>
 <body>
@@ -553,6 +590,7 @@ function show(){
 }
 
 document.getElementById("links").innerHTML = PAGES.map(p => `<a href="#${p.id}" data-id="${p.id}">${p.title}</a>`).join("");
+document.body.style.setProperty("--bgimg", `url("${imgUrl(IMG.map)}")`);
 window.addEventListener("hashchange", show);
 show();
 </script>

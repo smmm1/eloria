@@ -178,6 +178,24 @@ figure{border:1px solid var(--gold-soft);padding:12px;margin:1.6rem 0}
 main p{margin:1.1em 0}
 main li{margin:.5em 0;line-height:1.8}
 main ul{padding-left:1.2em}
+/* ปรับความสวย: ลดลูกเล่นที่รกตา ใช้เส้นเดียว มุมเท่ากัน ตัวอักษรสม่ำเสมอ */
+html,body{font-family:"Sarabun","Noto Sans Thai","Sukhumvit Set",system-ui,sans-serif}
+h2{font-weight:600;font-size:1.7rem;text-align:left;border-bottom:1px solid var(--gold-soft);padding-bottom:.5rem}
+h2::before,h2::after{content:none}
+h3{font-weight:600;border-left:none;padding-left:0;font-size:1.1rem;color:#5a2e0e}
+.card,figure,.llms,.note,.oracle{border-radius:12px!important;box-shadow:none!important}
+.card{padding:16px 18px;border:1px solid var(--gold-soft);background:rgba(251,245,228,.35)!important}
+.card:hover{transform:none;border-color:var(--gold)}
+.card h4{font-weight:600;font-size:1.05rem}
+.tribe-link img{border-radius:12px}
+.grid{gap:16px}
+table{border-radius:12px;overflow:hidden}
+th{font-weight:600;font-size:.9rem}
+.oracle{text-align:left;border:none!important;border-left:3px solid var(--gold)!important;padding:.4rem 1rem;font-size:1.05rem}
+nav a{border-radius:8px;font-size:.98rem}
+nav a.active{font-weight:600}
+nav h1{font-weight:700;letter-spacing:0;font-size:1.35rem}
+.pn a{border-radius:10px;font-weight:500}
 @media (max-width:760px){
   table,tbody{display:block;width:100%}
   tr{display:block;border:1px solid var(--gold-soft);border-radius:10px;padding:8px 10px;margin:10px 0}

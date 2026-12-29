@@ -269,6 +269,26 @@ main figure figcaption{position:relative;z-index:1}
 #mapzoom .mz-hint{color:#d9c79a;font-size:.9rem;margin:0 0 6px}
 #mapzoom .mz-view{position:relative;flex:1;width:100%;overflow:hidden;touch-action:none;cursor:grab}
 #mapzoom .mz-view img{position:absolute;left:50%;top:50%;width:min(1400px,170vw);max-width:none;user-select:none;-webkit-user-drag:none;border-radius:10px}
+/* หน้าเอฟเฟกต์ (fx) ใช้สไตล์เดียวกับเว็บ */
+.fx-top{display:flex;justify-content:flex-end;margin:0 0 .4rem}
+.fx-chips{display:flex;flex-wrap:wrap;gap:6px;margin:.6rem 0 .2rem}
+.fx-chip{font:inherit;font-size:.85rem;padding:4px 11px;border:1px solid var(--gold-soft);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+.fx-chip:hover{border-color:var(--gold)}
+.fx-sections section{margin-top:2rem}
+.fx-sections h3{margin:0;font-size:1.25rem}
+.fx-sections .blurb{margin:.2rem 0 .8rem;color:#6b4c2a;font-size:.92rem}
+.fx-card{display:flex;flex-direction:column;gap:4px}
+.fx-card h4{margin:.2rem 0 0;font-size:1.02rem}
+.fx-card .desc{margin:0;font-size:.92rem}
+.fx-card .meta{margin:0;font-size:.78rem;color:#7a5a36;word-break:break-all}
+.fx-stage{background:#1d140c;border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:170px;padding:6px}
+.fx-stage canvas{width:100%;height:auto;max-height:240px;image-rendering:pixelated}
+.fx-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fx-row .copybtn{margin:.2rem 0}
+.fx-imp{background:transparent;border:1px dashed var(--gold-soft);border-radius:4px;padding:1px 5px;font-size:.75rem}
+.fx-code summary{cursor:pointer;font-size:.9rem;color:#5a2e0e}
+pre.fx-src{max-height:320px;overflow:auto;background:#2a1a0e;color:#f5ecd2;padding:8px;border-radius:8px;white-space:pre;font-size:.82rem}
+#fxq{max-width:420px}
 </style>
 </head>
 <body>
@@ -280,7 +300,6 @@ main figure figcaption{position:relative;z-index:1}
 <div id="res"></div>
 <button class="toggle" onclick="document.getElementById('nav').classList.toggle('open')">เมนู</button>
 <div class="links" id="links"></div>
-<a class="links" href="fx/" style="display:block;margin:6px 16px;font-size:.9rem">เอฟเฟกต์ pixel 244 ชิ้น →</a>
 </nav>
 <main id="main">
 <noscript>
@@ -379,6 +398,7 @@ const PAGES = [
   { id:"relations", title:"ความสัมพันธ์และการเดินทาง" },
   { id:"history", title:"ประวัติศาสตร์และความเชื่อ" },
   { id:"player", title:"ตัวละครผู้เล่น" },
+  { id:"fx", title:"เอฟเฟกต์พิกเซล" },
   { id:"ai", title:"สำหรับเอไอ" }
 ];
 
@@ -615,6 +635,7 @@ function renderAI(){
 const DETAIL = (items) => `<div class="grid detail">${items.map(([ic, t, x]) => `<div class="card"><div class="ic">${ic}</div><h4>${t}</h4><div class="kv">${x}</div></div>`).join("")}</div>`;
 
 const EXTRA = {
+  fx:"",
   overview: DETAIL([
     ["🗺️","ยุคปัจจุบัน","โลกอยู่ในยุคหลังการล่มสลายของระบบเวทโบราณ 500 ปี มนุษย์ครองที่ราบ ส่วนเผ่าอื่นถูกผลักไปชายขอบ"],
     ["⚔️","ความขัดแย้งหลัก","วิหารสุริยะกับกษัตริย์เอลดรีด การกดขี่ด้วยหนี้ของโบรัส และการจับเชลยของลาเซอร์"],
@@ -689,18 +710,24 @@ const EXTRA = {
   ])
 };
 
-const RENDER = { overview:renderOverview, geo:renderGeo, nations:renderNations, tribes:renderTribes, powers:renderPowers, evolution:renderEvolution, economy:renderEconomy, dungeons:renderDungeons, relations:renderRelations, history:renderHistory, player:renderPlayer, ai:renderAI };
+const RENDER = { fx:()=>'<div id="fxroot"><p class="lead">กำลังโหลดเอฟเฟกต์…</p></div>', overview:renderOverview, geo:renderGeo, nations:renderNations, tribes:renderTribes, powers:renderPowers, evolution:renderEvolution, economy:renderEconomy, dungeons:renderDungeons, relations:renderRelations, history:renderHistory, player:renderPlayer, ai:renderAI };
 
 function show(){
   const id = (location.hash || "#overview").slice(1);
   const page = PAGES.find(p => p.id === id) ? id : "overview";
   const main = document.getElementById("main");
   const i = PAGES.findIndex(p => p.id === page);
-  main.innerHTML = RENDER[page]() + `<h3>รายละเอียดเพิ่มเติม</h3>` + EXTRA[page] + (page === "ai" ? `<h3>ไฟล์ llms.txt</h3><p class="kv">ข้อมูลทั้งหมดของโลกในรูปแบบข้อความ คัดลอกไปวางในแชตเอไอได้เลย</p><button id="cp" class="copybtn">คัดลอกทั้งหมด</button><pre id="llmsbox" class="llms">กำลังโหลด…</pre>` : "") + `<div class="pn">${i > 0 ? `<a href="#${PAGES[i-1].id}">← ${PAGES[i-1].title}</a>` : "<span></span>"}${i < PAGES.length-1 ? `<a href="#${PAGES[i+1].id}">${PAGES[i+1].title} →</a>` : "<span></span>"}</div>`;
+  main.innerHTML = RENDER[page]() + (page === "fx" ? "" : `<h3>รายละเอียดเพิ่มเติม</h3>` + EXTRA[page]) + (page === "ai" ? `<h3>ไฟล์ llms.txt</h3><p class="kv">ข้อมูลทั้งหมดของโลกในรูปแบบข้อความ คัดลอกไปวางในแชตเอไอได้เลย</p><button id="cp" class="copybtn">คัดลอกทั้งหมด</button><pre id="llmsbox" class="llms">กำลังโหลด…</pre>` : "") + `<div class="pn">${i > 0 ? `<a href="#${PAGES[i-1].id}">← ${PAGES[i-1].title}</a>` : "<span></span>"}${i < PAGES.length-1 ? `<a href="#${PAGES[i+1].id}">${PAGES[i+1].title} →</a>` : "<span></span>"}</div>`;
   document.querySelectorAll("#links a").forEach(a => a.classList.toggle("active", a.dataset.id === page));
   document.getElementById("nav").classList.remove("open");
   const zb = document.getElementById("zoomopen");
   if (zb) zb.addEventListener("click", openMap);
+  if (page === "fx") {
+    import("./fx/gallery.js").then(m => m.mountFx(document.getElementById("fxroot")))
+      .catch(() => { document.getElementById("fxroot").innerHTML = '<p class="kv">โหลดหน้าเอฟเฟกต์ไม่สำเร็จ</p>'; });
+    window.scrollTo(0, 0);
+    return;
+  }
   if (page === "ai") {
     const box = document.getElementById("llmsbox");
     fetch("llms.txt").then(r => { if (!r.ok) throw 0; return r.text(); })

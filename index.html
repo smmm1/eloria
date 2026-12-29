@@ -240,6 +240,11 @@ main::after{content:"✦";position:absolute;top:-2px;right:14px;color:#9a6b2f;fo
 /* ตราประจำกลุ่ม: จุดเรืองแสงที่มุมการ์ด */
 .card,a.card{position:relative}
 .seal-dot{position:absolute;top:14px;right:14px;width:12px;height:12px;border-radius:50%;background:var(--seal);box-shadow:0 0 0 3px rgba(251,245,228,.7),0 0 10px var(--seal);pointer-events:none}
+/* อนุภาคทองลอยช้า ๆ ปิดได้ตามการตั้งค่าการเคลื่อนไหวของเครื่อง */
+body::after{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;opacity:.45;background-image:radial-gradient(circle,rgba(201,162,74,.9) 1.2px,transparent 1.6px),radial-gradient(circle,rgba(201,162,74,.7) 1px,transparent 1.5px);background-size:180px 180px,260px 260px;background-position:0 0,90px 130px;animation:drift 90s linear infinite}
+@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-180px,-260px,0)}}
+main,nav{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){body::after{animation:none}}
 </style>
 </head>
 <body>

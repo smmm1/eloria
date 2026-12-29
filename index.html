@@ -228,12 +228,21 @@ main .oracle{font-size:1.2rem;line-height:1.8;text-align:left;margin:2rem 0;padd
   main p.lead{font-size:1.08rem;margin-bottom:1.6em}
   main h3{font-size:1.1rem;margin-top:2.2rem}
 }
+/* ลูกเล่นแฟนตาซี: เข็มทิศหมุนช้า กรอบมุมโบราณ */
+nav h1.brand{display:flex;align-items:center;gap:8px}
+.compass{flex:0 0 auto;animation:spin 60s linear infinite;transform-origin:50% 50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+main{position:relative;padding-top:2.4rem!important;padding-bottom:2.4rem!important}
+main::before{content:"";position:absolute;inset:6px;border:1px solid rgba(154,107,47,.35);border-radius:16px;pointer-events:none}
+main::after{content:"✦";position:absolute;top:-2px;right:14px;color:#9a6b2f;font-size:14px;pointer-events:none;opacity:.7}
+@media (prefers-reduced-motion:reduce){.compass{animation:none}}
+@media (max-width:760px){main::before{inset:3px;border-radius:12px}}
 </style>
 </head>
 <body>
 <div class="layout">
 <nav id="nav">
-<h1>เอโลเรีย</h1>
+<h1 class="brand"><svg class="compass" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><g fill="#9a6b2f"><path d="M24 2 L27 21 L24 24 L21 21 Z"/><path d="M24 46 L27 27 L24 24 L21 27 Z"/><path d="M2 24 L21 21 L24 24 L21 27 Z"/><path d="M46 24 L27 21 L24 24 L27 27 Z"/></g><g fill="#c9a24a" opacity=".85"><path d="M9 9 L21 21 L24 24 L21 22 Z"/><path d="M39 39 L27 27 L24 24 L27 26 Z"/><path d="M39 9 L27 21 L24 24 L27 22 Z"/><path d="M9 39 L21 27 L24 24 L21 26 Z"/></g><circle cx="24" cy="24" r="3" fill="#5a2e0e"/></svg><a href="#overview">เอโลเรีย</a></h1>
 <div class="sub">สารบัญโลกในเรื่อง</div>
 <input id="q" type="search" placeholder="ค้นหาประเทศ เผ่า ดันเจี้ยน…" aria-label="ค้นหา">
 <div id="res"></div>

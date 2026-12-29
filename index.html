@@ -717,7 +717,7 @@ function show(){
   const page = PAGES.find(p => p.id === id) ? id : "overview";
   const main = document.getElementById("main");
   const i = PAGES.findIndex(p => p.id === page);
-  main.innerHTML = RENDER[page]() + (page === "fx" ? "" : `<h3>รายละเอียดเพิ่มเติม</h3>` + EXTRA[page]) + (page === "ai" ? `<h3>ไฟล์ llms.txt</h3><p class="kv">ข้อมูลทั้งหมดของโลกในรูปแบบข้อความ คัดลอกไปวางในแชตเอไอได้เลย</p><button id="cp" class="copybtn">คัดลอกทั้งหมด</button><pre id="llmsbox" class="llms">กำลังโหลด…</pre>` : "") + `<div class="pn">${i > 0 ? `<a href="#${PAGES[i-1].id}">← ${PAGES[i-1].title}</a>` : "<span></span>"}${i < PAGES.length-1 ? `<a href="#${PAGES[i+1].id}">${PAGES[i+1].title} →</a>` : "<span></span>"}</div>`;
+  main.innerHTML = RENDER[page]() + (page === "fx" ? "" : `<h3>รายละเอียดเพิ่มเติม</h3>` + EXTRA[page]) + (page === "ai" ? `<h3>ส่วนเสริมสอนเอไอทำเอฟเฟกต์พิกเซล</h3><p class="kv">ไฟล์ SKILL.md จาก pixelfx (MIT) สอนเอไอให้สร้างและปรับเอฟเฟกต์พิกเซลด้วยโค้ด เปิดดูหรือคัดลอกไปวางในแชตได้ <a href="fx/skill/SKILL.md" target="_blank" rel="noopener">เปิด SKILL.md</a></p><h3>ไฟล์ llms.txt</h3><p class="kv">ข้อมูลทั้งหมดของโลกในรูปแบบข้อความ คัดลอกไปวางในแชตเอไอได้เลย</p><button id="cp" class="copybtn">คัดลอกทั้งหมด</button><pre id="llmsbox" class="llms">กำลังโหลด…</pre>` : "") + `<div class="pn">${i > 0 ? `<a href="#${PAGES[i-1].id}">← ${PAGES[i-1].title}</a>` : "<span></span>"}${i < PAGES.length-1 ? `<a href="#${PAGES[i+1].id}">${PAGES[i+1].title} →</a>` : "<span></span>"}</div>`;
   document.querySelectorAll("#links a").forEach(a => a.classList.toggle("active", a.dataset.id === page));
   document.getElementById("nav").classList.remove("open");
   const zb = document.getElementById("zoomopen");

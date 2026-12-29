@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>สำรวจทวีปอาริสเทีย · 2.5D · เอโลเรีย</title>
+<style>
+html,body{margin:0;height:100%;background:#120e1c;color:#f5ecd2;font-family:"Sarabun",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;left:10px;top:10px;right:10px;pointer-events:none;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.box{background:rgba(18,14,28,.82);border:1px solid #c9a24a;border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.5;max-width:340px}
+.box h4{margin:0 0 4px;color:#f0c96a;font-size:16px}
+#pad{position:fixed;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:6px}
+#pad button{font:inherit;font-size:18px;background:rgba(42,31,64,.85);color:#f0c96a;border:1px solid #c9a24a;border-radius:8px}
+#pad .empty{visibility:hidden}
+@media (pointer:fine){#pad{display:none}}
+a{color:#f0c96a}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="box" id="info"><h4>สำรวจทวีปอาริสเทีย</h4>กำลังโหลดข้อมูล…</div>
+  <div class="box">ลูกศรเดิน · เข้าใกล้เมืองหลวงเพื่ออ่านข้อมูลประเทศ · <a href="../../#game">กลับหน้าเว็บ</a></div>
+</div>
+<div id="pad">
+  <div class="empty"></div><button data-k="ArrowUp">▲</button><div class="empty"></div>
+  <button data-k="ArrowLeft">◀</button><div class="empty"></div><button data-k="ArrowRight">▶</button>
+  <div class="empty"></div><button data-k="ArrowDown">▼</button><div class="empty"></div>
+</div>
+<script>
+"use strict";
+// โลก 2.5D: แผนที่กริดแบบไอโซเมตริก ความสูงจากนอยส์ ประเทศแบ่งด้วยจุดเมืองหลวงจากแผนที่หน้าหลัก
+// ข้อมูลประเทศอ่านจาก ../../data.json
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const N = 72;                 // ขนาดกริดโลก
+const TW = 28, TH = 14, HZ = 16; // กว้างกระเบื้อง สูงกระเบื้อง และความสูงต่อหน่วยความสูง
+const SEEDS = {               // ตำแหน่งเมืองหลวงแต่ละประเทศ (สัดส่วนบนแผนที่หน้าหลัก)
+  eldreed: [49.5, 22.5], brorak: [27.3, 32.2], valenmor: [52.1, 36.1], ashmere: [21.5, 58.6],
+  karenzia: [41.7, 67.4], lazer: [74.9, 62.5], maris: [85.3, 32.2]
+};
+const COLORS = {
+  eldreed: [120, 150, 190], brorak: [90, 150, 120], valenmor: [200, 170, 90], ashmere: [110, 110, 120],
+  karenzia: [90, 160, 90], lazer: [180, 90, 90], maris: [90, 130, 190]
+};
+let world = null, data = { nations: [] }, nationById = {}, player = { x: 0, y: 0 }, keys = {}, near = null, t = 0;
+
+// ---------- โลกและนอยส์ ----------
+function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function buildWorld() {
+  const cells = [];
+  const seeds = Object.entries(SEEDS).map(([id, [px, py]]) => ({ id, x: px / 100 * N, y: py / 100 * N }));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let h = 0, amp = 1, f = 0.07, sum = 0;
+    for (let o = 0; o < 4; o++) { h += vnoise(x * f + o * 9, y * f + o * 5) * amp; sum += amp; amp *= 0.5; f *= 2.1; }
+    h = h / sum;
+    // ขอบโลกเป็นทะเล
+    const ex = Math.min(x, y, N - 1 - x, N - 1 - y) / 8;
+    h = h * Math.min(1, ex) - (1 - Math.min(1, ex)) * 0.4;
+    let best = null, bd = 1e9;
+    for (const s of seeds) { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < bd) { bd = d; best = s.id; } }
+    cells.push({ h: Math.max(-0.3, h), nation: best, border: false });
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = cells[y * N + x], r = cells[y * N + Math.min(N - 1, x + 1)], b = cells[Math.min(N - 1, y + 1) * N + x];
+    if ((r && r.nation !== c.nation) || (b && b.nation !== c.nation)) c.border = true;
+  }
+  return cells;
+}
+const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? null : world[y * N + x];
+function walkable(x, y) { const c = at(Math.floor(x), Math.floor(y)); return c && c.h >= 0.02; }
+
+// ---------- ฉายภาพ 2.5D ----------
+let camX = 0, camY = 0;
+function iso(x, y, h) { return [(x - y) * TW / 2, (x + y) * TH / 2 - h * HZ]; }
+function tileColor(c, shade) {
+  if (c.h < 0.02) { const k = 0.5 + c.h * 1.2; return `rgb(${40 * k | 0},${90 * k | 0},${150 + c.h * 200 | 0})`; }
+  const base = COLORS[c.nation] || [120, 120, 120];
+  const k = 0.7 + c.h * 0.6, s = shade;
+  const mix = c.border ? 0.35 : 0;
+  const r = (base[0] * (1 - mix) + 240 * mix) * k * s, gg = (base[1] * (1 - mix) + 220 * mix) * k * s, bb = (base[2] * (1 - mix) + 180 * mix) * k * s;
+  return `rgb(${r | 0},${gg | 0},${bb | 0})`;
+}
+function drawTile(x, y, c, ox, oy) {
+  const h = Math.max(0, c.h) * 4;
+  const [px, py] = iso(x, y, h);
+  const sx = px - camX + ox, sy = py - camY + oy;
+  // ผนังด้านข้างลงไปถึงระดับน้ำ
+  const bottom = Math.max(0, c.h) * 0 ;
+  if (c.h >= 0.02) {
+    const depth = h;
+    if (depth > 0.1) {
+      g.fillStyle = tileColor(c, 0.55);
+      g.beginPath();
+      g.moveTo(sx - TW / 2, sy); g.lineTo(sx, sy + TH / 2); g.lineTo(sx, sy + TH / 2 + depth * HZ); g.lineTo(sx - TW / 2, sy + depth * HZ); g.closePath(); g.fill();
+      g.fillStyle = tileColor(c, 0.78);
+      g.beginPath();
+      g.moveTo(sx + TW / 2, sy); g.lineTo(sx, sy + TH / 2); g.lineTo(sx, sy + TH / 2 + depth * HZ); g.lineTo(sx + TW / 2, sy + depth * HZ); g.closePath(); g.fill();
+    }
+  }
+  g.fillStyle = tileColor(c, 1);
+  g.beginPath();
+  g.moveTo(sx, sy - TH / 2); g.lineTo(sx + TW / 2, sy); g.lineTo(sx, sy + TH / 2); g.lineTo(sx - TW / 2, sy); g.closePath(); g.fill();
+  // น้ำมีคลื่น
+  if (c.h < 0.02 && ((x + y + (t / 20 | 0)) % 7 === 0)) { g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(sx - 2, sy - 1, 4, 1); }
+}
+function drawCapital(id, x, y, ox, oy) {
+  const c = at(x, y); if (!c) return;
+  const h = Math.max(0, c.h) * 4, [px, py] = iso(x, y, h);
+  const sx = px - camX + ox, sy = py - camY + oy - 4;
+  g.fillStyle = "#2a1a0e"; g.fillRect(sx - 3, sy - 14, 6, 14);
+  g.fillStyle = "#f0c96a"; g.fillRect(sx - 4, sy - 17, 8, 4); g.fillRect(sx - 1, sy - 20, 2, 3);
+  const n = data.nations.find(d => d.id === id);
+  if (n) {
+    g.font = "12px Sarabun, sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff8e0"; g.strokeStyle = "#120e1c"; g.lineWidth = 3;
+    const label = n.capital || n.name;
+    g.strokeText(label, sx, sy - 24); g.fillText(label, sx, sy - 24);
+  }
+}
+function drawPlayer(ox, oy) {
+  const c = at(Math.floor(player.x), Math.floor(player.y)); const h = c ? Math.max(0, c.h) * 4 : 0;
+  const [px, py] = iso(player.x, player.y, h), sx = px - camX + ox, sy = py - camY + oy;
+  g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(sx, sy + 1, 6, 3, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#2e7d4f"; g.fillRect(sx - 3, sy - 12, 6, 8);
+  g.fillStyle = "#f2c9a0"; g.fillRect(sx - 2, sy - 16, 4, 4);
+  g.fillStyle = "#3b2412"; g.fillRect(sx - 3, sy - 17, 6, 1);
+  g.fillStyle = "#c9d2dc"; g.fillRect(sx + 3, sy - 13, 1, 8);
+}
+
+// ---------- วาดทั้งฉาก ----------
+function render() {
+  const W = cv.width, H = cv.height, ox = W / 2, oy = H / 2;
+  g.fillStyle = "#0b0814"; g.fillRect(0, 0, W, H);
+  // กล้องตามผู้เล่น
+  const [pxw, pyw] = iso(player.x, player.y, 0);
+  camX = pxw; camY = pyw;
+  // วาดทุกกระเบื้องเรียงตามความลึก (x+y)
+  for (let s = 0; s < N * 2; s++) {
+    for (let y = Math.max(0, s - N + 1); y <= Math.min(N - 1, s); y++) {
+      const x = s - y; const c = world[y * N + x];
+      const [sx, sy] = iso(x, y, Math.max(0, c.h) * 4);
+      const px2 = sx - camX + ox, py2 = sy - camY + oy;
+      if (px2 < -TW || px2 > W + TW || py2 < -40 || py2 > H + 40) continue;
+      drawTile(x, y, c, ox, oy);
+    }
+    // วาดเมืองและผู้เล่นตามลำดับความลึกเมื่อถึงแนวของเมือง
+    for (const [id, [px, py]] of Object.entries(SEEDS)) {
+      const cx = Math.round(px / 100 * N), cy = Math.round(py / 100 * N);
+      if (cx + cy === s) drawCapital(id, cx, cy, ox, oy);
+    }
+    if (Math.floor(player.x) + Math.floor(player.y) === s) drawPlayer(ox, oy);
+  }
+}
+
+// ---------- ผู้เล่นและการเดิน ----------
+const DIRS = { ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowRight: [1, -1] };
+function step() {
+  let dx = 0, dy = 0;
+  for (const k in DIRS) if (keys[k]) { dx += DIRS[k][0]; dy += DIRS[k][1]; }
+  if (dx || dy) {
+    const len = Math.hypot(dx, dy), sp = 0.12;
+    const nx = player.x + dx / len * sp, ny = player.y + dy / len * sp;
+    if (walkable(nx, player.y)) player.x = nx;
+    if (walkable(player.x, ny)) player.y = ny;
+  }
+  // ประเทศที่ใกล้ที่สุด
+  let best = null, bd = 999;
+  for (const [id, [px, py]] of Object.entries(SEEDS)) {
+    const cx = px / 100 * N, cy = py / 100 * N, d = Math.hypot(cx - player.x, cy - player.y);
+    if (d < bd) { bd = d; best = id; }
+  }
+  if (bd < 7 && best !== near) { near = best; showInfo(best); }
+  if (bd >= 7 && near) { near = null; showInfo(null); }
+}
+function showInfo(id) {
+  const el = document.getElementById("info");
+  const n = id && data.nations.find(d => d.id === id);
+  if (!n) { el.innerHTML = "<h4>ทวีปอาริสเทีย</h4>เดินไปรอบๆ เพื่อค้นหาประเทศทั้งเจ็ด"; return; }
+  el.innerHTML = `<h4>${n.name}</h4>เมืองหลวง: ${n.capital}<br>การปกครอง: ${n.gov}<br>ที่ตั้ง: ${n.pos}`;
+}
+
+// ---------- การรับคีย์และปุ่มสัมผัส ----------
+addEventListener("keydown", e => { if (DIRS[e.key]) { keys[e.key] = true; e.preventDefault(); } });
+addEventListener("keyup", e => { if (DIRS[e.key]) keys[e.key] = false; });
+document.querySelectorAll("#pad button").forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener("pointerdown", () => keys[k] = true);
+  const off = () => keys[k] = false;
+  b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
+});
+
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.floor(innerWidth * d); cv.height = Math.floor(innerHeight * d);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+addEventListener("resize", resize);
+
+// เริ่มที่มาริส (ตะวันออก) บนแผ่นดิน
+function start() {
+  const m = SEEDS.maris;
+  player.x = m[0] / 100 * N; player.y = m[1] / 100 * N;
+  // หาเซลล์บนบกใกล้เคียงถ้าเมืองอยู่ในทะเล
+  for (let r = 0; r < 12 && !walkable(player.x, player.y); r++) { player.x -= 0.5; player.y += 0.5; }
+}
+function loop() {
+  t++;
+  step(); resize_check();
+  render();
+  requestAnimationFrame(loop);
+}
+let lastW = 0;
+function resize_check() { if (cv.width !== lastW) { lastW = cv.width; } }
+
+resize();
+world = buildWorld();
+start();
+fetch("../../data.json").then(r => r.json()).then(d => {
+  data = d;
+  nationById = Object.fromEntries(d.nations.map(n => [n.id, n]));
+  showInfo(null);
+}).catch(() => { document.getElementById("info").textContent = "โหลดข้อมูลประเทศไม่สำเร็จ"; });
+loop();
+</script>
+</body>
+</html>

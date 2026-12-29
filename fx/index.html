@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เอฟเฟกต์พิกเซลอาร์ต · เอโลเรีย</title>
+<meta name="description" content="เอฟเฟกต์พิกเซลอาร์ต 244 ชิ้นจาก pixelfx (MIT) เล่นสดพร้อมโค้ดและคำอธิบายแต่ละชิ้น">
+<style>
+:root{--ink:#3b2412;--gold:#9a6b2f;--gold2:#c9a24a;--paper:#f5ecd2;--card:rgba(255,250,235,.82)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Sarabun","Noto Sans Thai",sans-serif;color:var(--ink);line-height:1.7;
+background:#efe3c2 radial-gradient(circle at 20% 0,#f8f0d8,transparent 60%);}
+a{color:var(--gold)}
+header{padding:28px 18px 10px;text-align:center;border-bottom:2px solid var(--gold2)}
+header h1{margin:0;font-size:1.7rem;letter-spacing:.02em}
+header p{margin:.4rem auto 0;max-width:46rem;font-size:.98rem}
+.back{display:inline-block;margin-bottom:8px;font-size:.92rem}
+.guide{max-width:52rem;margin:16px auto;padding:14px 18px;background:var(--card);border:1px solid var(--gold2);border-radius:10px}
+.guide code,.imp,.src{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.guide pre{background:#2a1a0e;color:#f5ecd2;padding:10px;border-radius:8px;overflow:auto}
+.bar{position:sticky;top:0;z-index:5;background:rgba(245,236,210,.96);border-bottom:1px solid var(--gold2);padding:10px 14px}
+.bar-in{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font-size:.85rem;padding:3px 10px;border:1px solid var(--gold2);border-radius:999px;text-decoration:none;color:var(--ink);background:#fffaf0}
+#q{flex:1;min-width:160px;padding:6px 10px;border:1px solid var(--gold2);border-radius:8px;font:inherit;background:#fffaf0}
+main{max-width:1100px;margin:0 auto;padding:12px 14px 40px}
+section{margin-top:26px;scroll-margin-top:110px}
+section h3{margin:0;font-size:1.25rem;border-bottom:2px solid var(--gold2);padding-bottom:4px}
+.blurb{margin:.3rem 0 .8rem;color:#6b4c2a;font-size:.92rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{margin:0;background:var(--card);border:1px solid var(--gold2);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.stage{background:#1d140c;display:flex;align-items:center;justify-content:center;min-height:170px;padding:6px}
+.stage canvas{width:100%;height:auto;max-height:240px;image-rendering:pixelated}
+.body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body h4{margin:0;font-size:1.05rem}
+.desc{margin:0;font-size:.92rem}
+.meta{margin:0;font-size:.78rem;color:#7a5a36;word-break:break-all}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:.72rem;background:#efe0b8;border-radius:4px;padding:0 6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.imp{background:#fff;border:1px dashed var(--gold2);border-radius:4px;padding:1px 5px;font-size:.75rem}
+.btn{font:inherit;font-size:.85rem;padding:4px 10px;border-radius:7px;border:1px solid var(--gold);background:#f8edd0;color:var(--ink);cursor:pointer}
+details.code summary{cursor:pointer;font-size:.88rem;color:var(--gold)}
+pre.src{max-height:320px;overflow:auto;background:#2a1a0e;color:#f5ecd2;padding:8px;border-radius:6px;margin:6px 0 0;white-space:pre}
+footer{max-width:1100px;margin:0 auto;padding:0 14px 30px;font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../#overview">← กลับหน้าเอโลเรีย</a>
+  <h1>เอฟเฟกต์พิกเซลอาร์ต (pixelfx)</h1>
+  <p>ทุกชิ้นด้านล่างคือเอฟเฟกต์จริงจาก <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">github.com/patch-gg/pixelfx</a> (MIT) ที่โคลนมาไว้ในเว็บนี้ทั้งหมด <span id="count">0</span> ชิ้น เล่นสดบนหน้าจอ ดูคำอธิบาย ดูโค้ด และคัดลอกได้ทีละชิ้น</p>
+</header>
+<div class="bar"><div class="bar-in">
+  <div id="chips" style="display:contents"><a class="chip" href="#">ทั้งหมด</a></div>
+  <input id="q" type="search" placeholder="ค้นหา เช่น ไฟ ระเบิด ฝน" aria-label="ค้นหาเอฟเฟกต์" autocomplete="off">
+</div></div>
+<div class="guide">
+  <strong>วิธีใช้โค้ดในโปรเจกต์ของคุณ</strong>
+  <pre>npm i github:patch-gg/pixelfx
+import * as fx from "pixelfx/fx/fire/candle";</pre>
+  <p>แต่ละการ์ดมีชื่อไฟล์ใน <code>src/fx/&lt;หมวด&gt;/&lt;ชื่อ&gt;.js</code> ของ repo ปุ่ม "คัดลอกโค้ด" จะคัดลอกไฟล์ทั้งชิ้นให้ คำอธิบายเป็นภาษาอังกฤษตามต้นฉบับของ repo ส่วนลิขสิทธิ์และฟอนต์ที่ยกเว้น ดูที่ <a href="NOTICE.md">NOTICE.md</a> และ <a href="LICENSE">LICENSE</a></p>
+</div>
+<main id="grid"></main>
+<footer>โค้ดและเอฟเฟกต์ © Patch, MIT License · บางเอฟเฟกต์ดัดแปลงจาก Sprite Fusion (Hugo Duprez) และ Hollow Crown ตามที่ระบุใน NOTICE.md</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

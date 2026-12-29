@@ -237,6 +237,9 @@ main::before{content:"";position:absolute;inset:6px;border:1px solid rgba(154,10
 main::after{content:"✦";position:absolute;top:-2px;right:14px;color:#9a6b2f;font-size:14px;pointer-events:none;opacity:.7}
 @media (prefers-reduced-motion:reduce){.compass{animation:none}}
 @media (max-width:760px){main::before{inset:3px;border-radius:12px}}
+/* ตราประจำกลุ่ม: จุดเรืองแสงที่มุมการ์ด */
+.card,a.card{position:relative}
+.seal-dot{position:absolute;top:14px;right:14px;width:12px;height:12px;border-radius:50%;background:var(--seal);box-shadow:0 0 0 3px rgba(251,245,228,.7),0 0 10px var(--seal);pointer-events:none}
 </style>
 </head>
 <body>
@@ -386,7 +389,7 @@ function renderGeo(){
 
 function renderNations(){
   const cards = NATIONS.map(n => `
-    <div class="card" id="${n.id}">
+    <div class="card" id="${n.id}"><span class="seal-dot" style="--seal:${({eldreed:'#2f5d8a',brorak:'#1d7a6e',valenmor:'#c9a24a',ashmere:'#3a3a3a',lazer:'#9b2d2d',karenzia:'#2e7d4f',maris:'#1e4f7a'})[n.id]}"></span>
             <h4>${n.name}</h4>
       <div class="kv"><b>ที่ตั้ง:</b> ${n.pos} · <b>เมืองหลวง:</b> ${n.capital}</div>
       <div class="kv"><b>การปกครอง:</b> ${n.gov}</div>
@@ -414,7 +417,7 @@ function renderTribes(){
   <p class="lead">ทุกเผ่ามีสายวิวัฒนาการของตัวเอง ข้ามสายไม่ได้ ท่าทีต่อมนุษย์ส่วนใหญ่คือระแวงและป้องกันตัว</p>
   <figure><img src="${imgUrl(IMG.sheet)}" alt="ชีตตัวละครเผ่าพันธุ์"><figcaption>ชีตตัวละครเผ่าพันธุ์</figcaption></figure>
   <h3>เลือกอ่านรายเผ่า</h3>
-  <div class="grid tribe-grid">${TRIBES.map((t, i) => `<a class="card tribe-link" href="pages/tribe-${String(i + 1).padStart(2, "0")}.html"><img src="images/tribes/tribe-${String(i + 1).padStart(2, "0")}.jpg" alt="เผ่า${t[0]}"><h4>${t[0]}</h4><div class="kv">${t[1]} · ${t[2]}</div></a>`).join("")}</div>
+  <div class="grid tribe-grid">${TRIBES.map((t, i) => `<a class="card tribe-link" href="pages/tribe-${String(i + 1).padStart(2, "0")}.html"><span class="seal-dot" style="--seal:#6b8e3a"></span><img src="images/tribes/tribe-${String(i + 1).padStart(2, "0")}.jpg" alt="เผ่า${t[0]}"><h4>${t[0]}</h4><div class="kv">${t[1]} · ${t[2]}</div></a>`).join("")}</div>
   <div style="overflow:auto"><table>
     <tr><th>เผ่า (ชื่อเผ่า)</th><th>ที่ตั้ง</th><th>สายวิวัฒนาการ</th><th>ผู้นำ</th><th>เศรษฐกิจ</th></tr>
     ${rows}
@@ -486,7 +489,7 @@ function renderDungeons(){
     ${rows}
   </table></div>
   <h3>เลือกอ่านรายดันเจี้ยน</h3>
-  <div class="grid">${DUNGEONS.map((d, i) => `<a class="card tribe-link" href="pages/dungeon-${String(i + 1).padStart(2, "0")}.html"><h4>${d[0]}</h4><div class="kv">${d[1]} · ${d[2]} · ความอันตราย: ${d[4]}</div></a>`).join("")}</div>
+  <div class="grid">${DUNGEONS.map((d, i) => `<a class="card tribe-link" href="pages/dungeon-${String(i + 1).padStart(2, "0")}.html"><span class="seal-dot" style="--seal:#8a2a2a"></span><h4>${d[0]}</h4><div class="kv">${d[1]} · ${d[2]} · ความอันตราย: ${d[4]}</div></a>`).join("")}</div>
   <h3>สมาคมนักผจญภัย</h3>
   <div class="ranks">
     <div class="seal i"><span>เหล็ก</span>ระดับ 1</div>

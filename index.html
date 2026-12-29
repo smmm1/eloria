@@ -207,6 +207,27 @@ nav h1{font-weight:700;letter-spacing:0;font-size:1.35rem}
   h2{margin-bottom:1rem}
   .card{padding:14px 16px}
 }
+/* การวางตัวอักษร: หัวข้อใหญ่ ย่อหน้ามีแถบนำ ป้ายกำกับชัด */
+main h2{font-size:2.3rem;font-weight:700;letter-spacing:.3px;line-height:1.2;color:#4a230a;margin:0 0 .35em;padding:0 0 .5rem;border-bottom:none;position:relative}
+main h2::after{content:"";display:block;width:64px;height:3px;background:#9a6b2f;margin-top:.7rem;border-radius:2px}
+main p.lead{text-align:left;max-width:64ch;font-size:1.18rem;line-height:1.85;color:#4f3b22;border-left:3px solid #9a6b2f;padding:.2rem 0 .2rem 16px;margin:0 0 2.2em;font-style:normal}
+main h3{font-size:1.25rem;font-weight:700;margin:2.8rem 0 1rem;color:#4a230a;display:flex;align-items:center;gap:.6rem}
+main h3::before{content:"";width:10px;height:10px;border-radius:50%;background:#9a6b2f;flex:0 0 auto}
+main p{font-size:1.02rem;line-height:1.95;color:#2b1d0e;max-width:66ch}
+main .card{padding:20px 22px}
+main .card h4{font-size:1.2rem;font-weight:700;color:#4a230a;margin-bottom:.6em}
+main .card .kv{font-size:.98rem;line-height:1.8;margin:.7em 0;color:#3b2a1a}
+main .card .kv b{color:#7a4a1a;font-weight:600}
+main .tribe-link h4{font-size:1.1rem}
+main .tribe-link .kv{color:#5b4628;font-size:.92rem}
+main figure figcaption{font-size:.88rem;text-align:center;letter-spacing:.2px;margin-top:.7rem}
+main .pn a{font-size:.98rem;padding:.8rem 1.1rem}
+main .oracle{font-size:1.2rem;line-height:1.8;text-align:left;margin:2rem 0;padding:.4rem 0 .4rem 18px;border-left:3px solid #9a6b2f!important;font-style:italic;color:#4a230a}
+@media (max-width:760px){
+  main h2{font-size:1.9rem}
+  main p.lead{font-size:1.08rem;margin-bottom:1.6em}
+  main h3{font-size:1.1rem;margin-top:2.2rem}
+}
 </style>
 </head>
 <body>

@@ -245,6 +245,14 @@ body::after{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;o
 @keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-180px,-260px,0)}}
 main,nav{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){body::after{animation:none}}
+/* แผนที่เลือกประเทศได้ */
+.maphost{position:relative;margin:1.4rem 0 2rem;border-radius:12px;overflow:visible}
+.maphost img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--gold-soft)}
+.hot{position:absolute;width:15%;height:12%;transform:translate(-50%,-50%);border-radius:14px;border:1.5px solid transparent;background:transparent;text-decoration:none}
+.hot:hover,.hot:focus-visible{border-color:#fff8e0;background:rgba(255,240,200,.12);box-shadow:0 0 14px rgba(255,220,120,.7);outline:none}
+.hot span{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:4px;white-space:nowrap;background:#fbf5e4;color:#4a230a;padding:3px 10px;border-radius:6px;font-size:13px;font-weight:600;border:1px solid var(--gold-soft);opacity:0;transition:opacity .15s;pointer-events:none}
+.hot:hover span,.hot:focus-visible span{opacity:1}
+@media (hover:none){.hot span{opacity:.9}}
 </style>
 </head>
 <body>
@@ -381,6 +389,16 @@ function renderOverview(){
 function renderGeo(){
   return `<h2>ทวีปอาริสเทีย</h2>
   <p class="lead">ทวีปมีทะเลตะวันตกและทะเลตะวันออกขนาบ ที่ราบกลางอุดมสมบูรณ์ ขอบเหนือมีเทือกเขาและป่า ขอบใต้มีทะเลทรายและภูเขาไฟ</p>
+  <div class="maphost">
+    <img src="${imgUrl(IMG.map)}" alt="แผนที่ทวีปอาริสเทีย กดที่แต่ละประเทศเพื่ออ่านรายละเอียด">
+    <a class="hot" href="pages/nation-eldreed.html" style="left:49.5%;top:22.5%"><span>เอลดรีด</span></a>
+    <a class="hot" href="pages/nation-brorak.html" style="left:27.3%;top:32.2%"><span>โบรัส</span></a>
+    <a class="hot" href="pages/nation-valenmor.html" style="left:52.1%;top:36.1%"><span>วาเลนมอร์</span></a>
+    <a class="hot" href="pages/nation-ashmere.html" style="left:21.5%;top:58.6%"><span>แอชเมียร์</span></a>
+    <a class="hot" href="pages/nation-karenzia.html" style="left:41.7%;top:67.4%"><span>คาเรนเซีย</span></a>
+    <a class="hot" href="pages/nation-lazer.html" style="left:74.9%;top:62.5%"><span>ลาเซอร์</span></a>
+    <a class="hot" href="pages/nation-maris.html" style="left:85.3%;top:32.2%"><span>มาริส</span></a>
+  </div>
   <table>
     <tr><th>ภูมิภาค</th><th>ตะวันตก</th><th>กลาง</th><th>ตะวันออก</th></tr>
     <tr><th>เหนือ</th><td>ซิลวาลิส, ดูมอร์</td><td>เอลดรีด, ไดรอน, กรอม</td><td>มาริส, คาร์โร, อัซเรีย, ไทรอน</td></tr>

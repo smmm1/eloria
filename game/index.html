@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>ตำนานนักผจญภัยแห่งเอโลเรีย · เกมพิกเซล</title>
+<style>
+html,body{margin:0;height:100%;background:#120e1c;color:#f5ecd2;font-family:"Sarabun",system-ui,sans-serif;overflow:hidden}
+#wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;box-sizing:border-box}
+canvas{width:min(92vw,640px);aspect-ratio:10/9;image-rendering:pixelated;border:3px solid #c9a24a;border-radius:6px;background:#000;touch-action:none}
+#hint{font-size:.85rem;color:#c9b27a;text-align:center}
+#pad{display:none;gap:8px;flex-wrap:wrap;justify-content:center}
+#pad button{font:inherit;font-size:1.1rem;min-width:56px;padding:10px 12px;background:#2a1f40;color:#f0c96a;border:1px solid #c9a24a;border-radius:8px}
+a{color:#f0c96a}
+@media (pointer:coarse){#pad{display:flex}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="160" height="144"></canvas>
+  <div id="pad">
+    <button data-k="ArrowUp">▲</button>
+    <button data-k="ArrowDown">▼</button>
+    <button data-k="Enter">ตกลง</button>
+    <button data-k="Escape">กลับ</button>
+  </div>
+  <div id="hint">คลิกหรือกดปุ่ม · ↑↓ เลือก · Enter ยืนยัน · Esc กลับ · <a href="../#game">กลับหน้าเว็บ</a></div>
+</div>
+<script>
+"use strict";
+// เกมต่อจากข้อมูลของเว็บเอโลเรีย: ดันเจี้ยน เผ่า และระดับนักผจญภัยอ่านจาก ../data.json
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const W = 160, H = 144;
+const PAL = { bg: "#120e1c", panel: "#2a1f40", gold: "#f0c96a", ink: "#f5ecd2", red: "#c9281f", green: "#4caf50", blue: "#3a62e0", dim: "#6b5a7a", skin: "#f2c9a0", cloak: "#2e7d4f", steel: "#b8c2cc" };
+const RANKS = ["เหล็ก", "ทองแดง", "เงิน", "ทอง", "แพลท"];
+const COINS = ["ทองแดง", "เงิน", "ทองคำ"];
+let data = { dungeons: [], tribes: [] };
+let save = { xp: 0, rank: 0, hp: 20, maxHp: 20, atk: 3, purse: [0, 0, 0], cleared: [] };
+let scene = "title", sel = 0, log = [], battle = null, t = 0, flash = 0;
+
+try { Object.assign(save, JSON.parse(localStorage.getItem("eloria-game") || "{}")); } catch {}
+const persist = () => { try { localStorage.setItem("eloria-game", JSON.stringify(save)); } catch {} };
+
+fetch("../data.json").then(r => r.json()).then(d => { data.dungeons = d.dungeons; data.tribes = d.tribes; }).catch(() => {});
+
+// ---------- วาดพิกเซล ----------
+function rect(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, w, h); }
+function text(s, x, y, c = PAL.ink, center = false) {
+  g.font = "8px monospace"; g.fillStyle = c; g.textBaseline = "top";
+  g.textAlign = center ? "center" : "left"; g.fillText(s, x | 0, y | 0);
+}
+function wrap(s, max = 26) {
+  const out = []; let line = "";
+  for (const ch of s) { line += ch; if (line.length >= max) { out.push(line); line = ""; } }
+  if (line) out.push(line);
+  return out;
+}
+function panel(x, y, w, h) { rect(x, y, w, h, PAL.dim); rect(x + 1, y + 1, w - 2, h - 2, PAL.panel); }
+
+// นักผจญภัย: หมวกผ้าคลุมเขียว ดาบ และเข็มกลัดฟ้า
+function drawHero(x, y) {
+  rect(x + 3, y, 6, 2, PAL.cloak); rect(x + 2, y + 2, 8, 3, PAL.cloak);
+  rect(x + 3, y + 5, 6, 3, PAL.skin); rect(x + 4, y + 6, 1, 1, "#000"); rect(x + 7, y + 6, 1, 1, "#000");
+  rect(x + 2, y + 8, 8, 5, PAL.cloak); rect(x + 3, y + 13, 2, 2, "#333"); rect(x + 7, y + 13, 2, 2, "#333");
+  rect(x + 10, y + 4, 1, 9, PAL.steel); rect(x + 9, y + 9, 3, 1, PAL.gold);
+  rect(x + 6, y + 9, 1, 1, "#7fb4ff");
+}
+// เผ่าที่ไม่ใช่มนุษย์: วาดเป็นก้อนสี ตามชื่อเผ่า
+function drawFoe(x, y, name, hurt) {
+  const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+  const col = hurt ? "#ffffff" : `hsl(${hue} 55% 45%)`;
+  rect(x + 1, y + 2, 12, 10, col); rect(x + 3, y, 8, 2, col); rect(x, y + 4, 14, 6, col);
+  rect(x + 4, y + 5, 2, 2, "#000"); rect(x + 9, y + 5, 2, 2, "#000"); rect(x + 4, y + 10, 6, 1, "#000");
+}
+
+// ---------- ฉาก ----------
+function drawTitle() {
+  rect(0, 0, W, H, PAL.bg);
+  for (let i = 0; i < 30; i++) rect((i * 47 + t * 0.2) % W, (i * 31) % 70, 1, 1, i % 3 ? PAL.dim : PAL.gold);
+  text("ตำนานนักผจญภัย", W / 2, 16, PAL.gold, true);
+  text("แห่งเอโลเรีย", W / 2, 27, PAL.gold, true);
+  drawHero(W / 2 - 6, 56);
+  const opts = ["เริ่มเล่น", "ล้างข้อมูล"];
+  opts.forEach((o, i) => text((i === sel ? "> " : "  ") + o, 52, 96 + i * 12, i === sel ? PAL.gold : PAL.ink));
+  text("ระดับ: " + RANKS[save.rank] + " · เควสที่ผ่าน " + save.cleared.length, W / 2, 128, PAL.dim, true);
+}
+
+function drawGuild() {
+  rect(0, 0, W, H, PAL.bg);
+  rect(0, 0, W, 22, "#3b2412"); text("สำนักนักผจญภัย · มาริส", 6, 7, PAL.gold);
+  text("ระดับ " + RANKS[save.rank] + "   HP " + save.hp + "/" + save.maxHp, 6, 27, PAL.ink);
+  text("เหรียญ " + COINS.map((c, i) => c + " " + save.purse[i]).join(" "), 6, 37, PAL.dim);
+  const list = data.dungeons.length ? data.dungeons : [{ name: "กำลังโหลด…", danger: "" }];
+  const max = Math.min(list.length, 5);
+  for (let i = 0; i < max; i++) {
+    const d = list[i], y = 52 + i * 16, on = i === sel;
+    rect(4, y - 2, W - 8, 14, on ? "#4a3a6a" : PAL.panel);
+    text((on ? "> " : "  ") + d.name, 8, y, on ? PAL.gold : PAL.ink);
+    text(d.danger ? "อันตราย: " + d.danger : "", 8, y + 7, PAL.dim);
+  }
+  text("ดันเจี้ยนทั้งหมด " + list.length + " แห่ง · Enter เข้าดันเจี้ยน", 4, 134, PAL.dim);
+}
+
+function drawBattle() {
+  rect(0, 0, W, H, "#1c1430");
+  rect(0, 94, W, 50, "#2b2140");
+  const foeName = battle.foe.name;
+  drawFoe(104, 40, foeName, flash > 0 && flash % 2 === 0);
+  drawHero(24, 62);
+  text(foeName, 6, 6, PAL.gold);
+  text("HP " + Math.max(0, battle.foe.hp) + "/" + battle.foe.max, 6, 16, PAL.ink);
+  text("HP " + save.hp + "/" + save.maxHp, 6, 116, PAL.ink);
+  const acts = ["โจมตีด้วยดาบ", "ยิงธนู", "หนี"];
+  acts.forEach((a, i) => text((i === sel ? "> " : "  ") + a, 96, 100 + i * 12, i === sel ? PAL.gold : PAL.ink));
+  // บันทึกการต่อสู้
+  if (log.length) text(log[log.length - 1].slice(0, 30), 4, 134, PAL.ink);
+}
+
+function drawResult() {
+  rect(0, 0, W, H, PAL.bg);
+  panel(8, 20, W - 16, 104);
+  text(battle.result, W / 2, 30, PAL.gold, true);
+  wrap(battle.detail, 24).forEach((l, i) => text(l, 14, 50 + i * 10, PAL.ink));
+  text("Enter เพื่อดำเนินต่อ", W / 2, 110, PAL.dim, true);
+}
+
+// ---------- ตรรกะ ----------
+function startDungeon(i) {
+  const d = data.dungeons[i];
+  const tier = { "ต่ำ": 1, "ปานกลาง": 2, "สูง": 3, "สูงมาก": 4 }[d.danger] || 2;
+  const tribe = data.tribes.length ? data.tribes[(Math.random() * data.tribes.length) | 0] : { name: "สไลม์" };
+  const foeMax = 6 + tier * 5 + save.rank * 3;
+  battle = { dungeon: i, foe: { name: tribe.name, hp: foeMax, max: foeMax, atk: 2 + tier * 2 }, stage: "fight", round: 1 };
+  log = ["ดันเจี้ยน " + d.name + ": " + tribe.name + " ปรากฏตัว!"];
+  sel = 0; scene = "battle";
+}
+
+function attack(kind) {
+  const b = battle, dmg = (kind === "bow" ? 2 : 0) + save.atk + ((Math.random() * 4) | 0);
+  if (kind === "flee") {
+    if (Math.random() < 0.5) return finish("หนีรอด", "ออกจากดันเจี้ยนได้โดยไม่บาดเจ็บเพิ่ม", false);
+    log.push("หนีไม่สำเร็จ!"); return foeTurn();
+  }
+  b.foe.hp -= dmg; flash = 6;
+  log.push((kind === "bow" ? "ยิงธนู " : "ฟันดาบ ") + dmg + " ดาเมจ");
+  if (b.foe.hp <= 0) return win();
+  foeTurn();
+}
+
+function foeTurn() {
+  const dmg = b2(battle.foe.atk) ;
+  save.hp -= dmg; log.push(battle.foe.name + " โจมตี " + dmg);
+  if (save.hp <= 0) { save.hp = 0; return finish("ล้มลง", "นักผจญภัยพักรักษาตัวที่สำนัก", false); }
+  battle.round++;
+}
+function b2(a) { return Math.max(1, a + ((Math.random() * 3) | 0) - 1); }
+
+function win() {
+  const d = data.dungeons[battle.dungeon];
+  const coin = (Math.random() * 3) | 0, amount = 5 + save.rank * 5 + ((Math.random() * 10) | 0);
+  save.purse[coin] += amount; save.xp += 10 + battle.dungeon * 4;
+  if (!save.cleared.includes(d.name)) save.cleared.push(d.name);
+  if (save.xp >= (save.rank + 1) * 40 && save.rank < RANKS.length - 1) { save.rank++; save.maxHp += 5; save.atk++; }
+  persist();
+  finish("ชนะ!", "ได้ " + amount + " " + COINS[coin] + " · XP +" + (10 + battle.dungeon * 4), true);
+}
+
+function finish(res, detail, won) {
+  persist();
+  battle.result = res; battle.detail = detail; battle.won = won;
+  scene = "result";
+}
+
+// ---------- วงรอบเกม ----------
+function frame() {
+  t++; if (flash > 0) flash--;
+  if (scene === "title") drawTitle();
+  else if (scene === "guild") drawGuild();
+  else if (scene === "battle") drawBattle();
+  else if (scene === "result") drawResult();
+  requestAnimationFrame(frame);
+}
+
+function press(k) {
+  if (scene === "title") {
+    if (k === "ArrowUp" || k === "ArrowDown") sel = 1 - sel;
+    if (k === "Enter") {
+      if (sel === 0) { scene = "guild"; sel = 0; }
+      else { save = { xp: 0, rank: 0, hp: 20, maxHp: 20, atk: 3, purse: [0, 0, 0], cleared: [] }; persist(); }
+    }
+  } else if (scene === "guild") {
+    const n = Math.min(data.dungeons.length, 5) || 1;
+    if (k === "ArrowUp") sel = (sel + n - 1) % n;
+    if (k === "ArrowDown") sel = (sel + 1) % n;
+    if (k === "Enter" && data.dungeons.length) { save.hp = save.maxHp; persist(); startDungeon(sel); }
+    if (k === "Escape") { scene = "title"; sel = 0; }
+  } else if (scene === "battle") {
+    if (k === "ArrowUp") sel = (sel + 2) % 3;
+    if (k === "ArrowDown") sel = (sel + 1) % 3;
+    if (k === "Enter") attack(["sword", "bow", "flee"][sel]);
+  } else if (scene === "result") {
+    if (k === "Enter" || k === "Escape") { scene = "guild"; sel = 0; battle = null; }
+  }
+}
+
+addEventListener("keydown", e => {
+  if (["ArrowUp", "ArrowDown", "Enter", "Escape"].includes(e.key)) { e.preventDefault(); press(e.key); }
+});
+cv.addEventListener("click", () => press("Enter"));
+cv.addEventListener("pointerdown", e => {
+  const r = cv.getBoundingClientRect(), y = (e.clientY - r.top) * H / r.height;
+  if (scene === "guild") sel = Math.max(0, Math.min(Math.min(data.dungeons.length, 5) - 1, Math.floor((y - 52) / 16)));
+  if (scene === "battle") sel = Math.max(0, Math.min(2, Math.floor((y - 100) / 12)));
+});
+document.querySelectorAll("#pad button").forEach(b => b.addEventListener("click", () => press(b.dataset.k)));
+frame();
+</script>
+</body>
+</html>

@@ -399,6 +399,7 @@ const PAGES = [
   { id:"history", title:"ประวัติศาสตร์และความเชื่อ" },
   { id:"player", title:"ตัวละครผู้เล่น" },
   { id:"fx", title:"เอฟเฟกต์พิกเซล" },
+  { id:"game", title:"เล่นเกมพิกเซล" },
   { id:"ai", title:"สำหรับเอไอ" }
 ];
 
@@ -635,7 +636,7 @@ function renderAI(){
 const DETAIL = (items) => `<div class="grid detail">${items.map(([ic, t, x]) => `<div class="card"><div class="ic">${ic}</div><h4>${t}</h4><div class="kv">${x}</div></div>`).join("")}</div>`;
 
 const EXTRA = {
-  fx:"",
+  fx:"", game:"",
   overview: DETAIL([
     ["🗺️","ยุคปัจจุบัน","โลกอยู่ในยุคหลังการล่มสลายของระบบเวทโบราณ 500 ปี มนุษย์ครองที่ราบ ส่วนเผ่าอื่นถูกผลักไปชายขอบ"],
     ["⚔️","ความขัดแย้งหลัก","วิหารสุริยะกับกษัตริย์เอลดรีด การกดขี่ด้วยหนี้ของโบรัส และการจับเชลยของลาเซอร์"],
@@ -710,7 +711,7 @@ const EXTRA = {
   ])
 };
 
-const RENDER = { fx:()=>'<div id="fxroot"><p class="lead">กำลังโหลดเอฟเฟกต์…</p></div>', overview:renderOverview, geo:renderGeo, nations:renderNations, tribes:renderTribes, powers:renderPowers, evolution:renderEvolution, economy:renderEconomy, dungeons:renderDungeons, relations:renderRelations, history:renderHistory, player:renderPlayer, ai:renderAI };
+const RENDER = { game:()=>'<h2>ตำนานนักผจญภัยแห่งเอโลเรีย</h2><p class="lead">เกมพิกเซล 8 บิตแบบสั้น ดึงชื่อดันเจี้ยน เผ่า และระดับนักผจญภัยจากข้อมูลของเว็บนี้ สู้ในดันเจี้ยนเพื่อเก็บเหรียญและเลื่อนระดับจากเหล็กถึงแพลท ข้อมูลเซฟเก็บในเบราว์เซอร์ของคุณ</p><p><a class="copybtn" href="game/" style="text-decoration:none;display:inline-block">เริ่มเล่น</a></p><p class="kv">ควบคุม: ลูกศรขึ้นลงเลือก Enter ยืนยัน Esc กลับ หรือใช้ปุ่มบนจอในมือถือ</p>', fx:()=>'<div id="fxroot"><p class="lead">กำลังโหลดเอฟเฟกต์…</p></div>', overview:renderOverview, geo:renderGeo, nations:renderNations, tribes:renderTribes, powers:renderPowers, evolution:renderEvolution, economy:renderEconomy, dungeons:renderDungeons, relations:renderRelations, history:renderHistory, player:renderPlayer, ai:renderAI };
 
 function show(){
   const id = (location.hash || "#overview").slice(1);

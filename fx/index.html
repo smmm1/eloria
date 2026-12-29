@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เอฟเฟกต์พิกเซลอาร์ต · เอโลเรีย</title>
+<title>เอฟเฟกต์พิกเซลอาร์ต · เอโลเรีย / Pixel FX · Eloria</title>
 <meta name="description" content="เอฟเฟกต์พิกเซลอาร์ต 244 ชิ้นจาก pixelfx (MIT) เล่นสดพร้อมโค้ดและคำอธิบายแต่ละชิ้น">
 <style>
 :root{--ink:#3b2412;--gold:#9a6b2f;--gold2:#c9a24a;--paper:#f5ecd2;--card:rgba(255,250,235,.82)}
@@ -41,18 +41,22 @@ section h3{margin:0;font-size:1.25rem;border-bottom:2px solid var(--gold2);paddi
 .btn{font:inherit;font-size:.85rem;padding:4px 10px;border-radius:7px;border:1px solid var(--gold);background:#f8edd0;color:var(--ink);cursor:pointer}
 details.code summary{cursor:pointer;font-size:.88rem;color:var(--gold)}
 pre.src{max-height:320px;overflow:auto;background:#2a1a0e;color:#f5ecd2;padding:8px;border-radius:6px;margin:6px 0 0;white-space:pre}
+html[data-lang=en] .th,html:not([data-lang=en]) .en{display:none}
 footer{max-width:1100px;margin:0 auto;padding:0 14px 30px;font-size:.85rem}
 </style>
 </head>
 <body>
 <header>
-  <a class="back" href="../#overview">← กลับหน้าเอโลเรีย</a>
-  <h1>เอฟเฟกต์พิกเซลอาร์ต (pixelfx)</h1>
-  <p>ทุกชิ้นด้านล่างคือเอฟเฟกต์จริงจาก <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">github.com/patch-gg/pixelfx</a> (MIT) ที่โคลนมาไว้ในเว็บนี้ทั้งหมด <span id="count">0</span> ชิ้น เล่นสดบนหน้าจอ ดูคำอธิบาย ดูโค้ด และคัดลอกได้ทีละชิ้น</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <a class="back" href="../#overview"><span class="th">← กลับหน้าเอโลเรีย</span><span class="en">← Back to Eloria</span></a>
+    <button id="lang" class="btn" type="button">English</button>
+  </div>
+  <h1><span class="th">เอฟเฟกต์พิกเซลอาร์ต (pixelfx)</span><span class="en">Pixel art effects (pixelfx)</span></h1>
+  <p><span class="th">ทุกชิ้นด้านล่างคือเอฟเฟกต์จริงจาก <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">github.com/patch-gg/pixelfx</a> (MIT) ที่โคลนมาไว้ในเว็บนี้ทั้งหมด <span class="count">0</span> ชิ้น เล่นสดบนหน้าจอ ดูคำอธิบาย ดูโค้ด และคัดลอกได้ทีละชิ้น</span><span class="en">Every effect below is taken from <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">github.com/patch-gg/pixelfx</a> (MIT), cloned into this site: <span id="count2">0</span> in total. Each plays live, with its description, source code and a copy button.</span></p>
 </header>
 <div class="bar"><div class="bar-in">
-  <div id="chips" style="display:contents"><a class="chip" href="#">ทั้งหมด</a></div>
-  <input id="q" type="search" placeholder="ค้นหา เช่น ไฟ ระเบิด ฝน" aria-label="ค้นหาเอฟเฟกต์" autocomplete="off">
+  <div id="chips" style="display:contents"></div>
+  <input id="q" type="search" placeholder="ค้นหา เช่น ไฟ ระเบิด ฝน" aria-label="Search effects" autocomplete="off">
 </div></div>
 <div class="guide">
   <strong>วิธีใช้โค้ดในโปรเจกต์ของคุณ</strong>
@@ -61,7 +65,7 @@ import * as fx from "pixelfx/fx/fire/candle";</pre>
   <p>แต่ละการ์ดมีชื่อไฟล์ใน <code>src/fx/&lt;หมวด&gt;/&lt;ชื่อ&gt;.js</code> ของ repo ปุ่ม "คัดลอกโค้ด" จะคัดลอกไฟล์ทั้งชิ้นให้ คำอธิบายเป็นภาษาอังกฤษตามต้นฉบับของ repo ส่วนลิขสิทธิ์และฟอนต์ที่ยกเว้น ดูที่ <a href="NOTICE.md">NOTICE.md</a> และ <a href="LICENSE">LICENSE</a></p>
 </div>
 <main id="grid"></main>
-<footer>โค้ดและเอฟเฟกต์ © Patch, MIT License · บางเอฟเฟกต์ดัดแปลงจาก Sprite Fusion (Hugo Duprez) และ Hollow Crown ตามที่ระบุใน NOTICE.md</footer>
+<footer><span class="th">โค้ดและเอฟเฟกต์ © Patch, MIT License · บางเอฟเฟกต์ดัดแปลงจาก Sprite Fusion (Hugo Duprez) และ Hollow Crown ตามที่ระบุใน NOTICE.md</span><span class="en">Code and effects © Patch, MIT License · some effects adapt Sprite Fusion (Hugo Duprez) and Hollow Crown, as noted in NOTICE.md</span></footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

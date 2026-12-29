@@ -101,9 +101,23 @@ class Player {
 }
 
 
+// ---- ภาษา: ไทยเป็นค่าเริ่มต้น สลับเป็นอังกฤษได้ และจำค่าไว้ในเบราว์เซอร์
+const TH = await fetch("th.json").then((r) => r.json()).catch(() => ({}));
+const UI = {
+  th: { copy: "คัดลอกโค้ด", copied: "คัดลอกแล้ว", loading: "กำลังโหลดโค้ด...", loadFail: "โหลดโค้ดไม่สำเร็จ", showCode: "ดูโค้ดเต็มของเอฟเฟกต์นี้", loop: "วนลูป", sec: "วินาที", all: "ทั้งหมด", search: "ค้นหา เช่น ไฟ ระเบิด ฝน", langBtn: "English" },
+  en: { copy: "Copy code", copied: "Copied", loading: "Loading code...", loadFail: "Could not load the code", showCode: "Show the full source of this effect", loop: "loop", sec: "s", all: "all", search: "search: fire, blast, rain", langBtn: "ไทย" },
+};
+let lang = "th";
+try { lang = localStorage.getItem("fxlang") === "en" ? "en" : "th"; } catch {}
+const U = () => UI[lang];
+const nameOf = (fx) => (lang === "th" && TH[fx.id]?.[0]) || fx.name;
+const descOf = (fx) => (lang === "th" && TH[fx.id]?.[1]) || fx.meta.desc || "";
+const catOf = (c) => (lang === "th" && TH._cats[c.id]) ? TH._cats[c.id] : [c.name, c.blurb];
+
 const tiles = [];
 const sections = [];
 const codeCache = new Map();
+const refs = { chips: [], heads: [] };
 
 async function loadSource(id) {
   if (!codeCache.has(id)) {
@@ -116,13 +130,13 @@ async function loadSource(id) {
 }
 
 function copyText(text, btn, done) {
-  const ok = () => { btn.textContent = "คัดลอกแล้ว"; setTimeout(() => (btn.textContent = done), 1500); };
-  if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, () => fallback());
-  else fallback();
-  function fallback() {
+  const ok = () => { btn.textContent = U().copied; setTimeout(() => (btn.textContent = done), 1500); };
+  const fallback = () => {
     const ta = el("textarea", { value: text });
     document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); ok();
-  }
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, fallback);
+  else fallback();
 }
 
 function card(fx) {
@@ -130,38 +144,66 @@ function card(fx) {
   const m = fx.meta;
   const size = `${m.size[0]}×${m.size[1]} px`;
   const t = { fx, cv, player: null, visible: false, hover: false, fig: null };
-  const pre = el("pre", { className: "src" }, [el("code", { textContent: "กำลังโหลดโค้ด..." })]);
-  const details = el("details", { className: "code" }, [el("summary", { textContent: "ดูโค้ดเต็มของเอฟเฟกต์นี้" }), pre]);
-  const copyBtn = el("button", { className: "btn", type: "button", textContent: "คัดลอกโค้ด" });
+  const nameEl = el("h4");
+  const descEl = el("p", { className: "desc" });
+  const pre = el("pre", { className: "src" }, [el("code", { textContent: "" })]);
+  const sumEl = el("summary");
+  const details = el("details", { className: "code" }, [sumEl, pre]);
+  const copyBtn = el("button", { className: "btn", type: "button" });
   copyBtn.addEventListener("click", async () => {
-    try { copyText(await loadSource(fx.id), copyBtn, "คัดลอกโค้ด"); }
-    catch { copyBtn.textContent = "โหลดไม่สำเร็จ"; }
+    try { copyText(await loadSource(fx.id), copyBtn, U().copy); }
+    catch { copyBtn.textContent = U().loadFail; }
   });
   details.addEventListener("toggle", async () => {
     if (!details.open || pre.dataset.ok) return;
     try {
       pre.querySelector("code").textContent = await loadSource(fx.id);
       pre.dataset.ok = "1";
-    } catch { pre.querySelector("code").textContent = "โหลดโค้ดไม่สำเร็จ"; }
+    } catch { pre.querySelector("code").textContent = U().loadFail; }
   });
   const figure = el("figure", { className: "card", id: fx.id.replace("/", "-") }, [
     el("div", { className: "stage" }, cv),
     el("div", { className: "body" }, [
-      el("h4", { textContent: fx.name }),
-      el("p", { className: "desc", textContent: m.desc || "" }),
-      el("p", { className: "meta", textContent: `${fx.id} · ${size} · ${m.loop ? "วนลูป" : m.duration + " วินาที"}` }),
+      nameEl,
+      descEl,
+      el("p", { className: "meta", textContent: `${fx.id} · ${size} · ${m.loop ? U().loop : m.duration + " " + U().sec}` }),
       el("div", { className: "tags" }, (m.tags || []).map((g) => el("span", { className: "tag", textContent: g }))),
       el("div", { className: "row" }, [copyBtn, el("code", { className: "imp", textContent: `import "pixelfx/fx/${fx.id}"` })]),
       details,
     ]),
   ]);
   t.fig = figure;
+  t.label = () => {
+    nameEl.textContent = nameOf(fx);
+    descEl.textContent = descOf(fx);
+    figure.querySelector("canvas").ariaLabel = nameOf(fx);
+    sumEl.textContent = U().showCode;
+    copyBtn.textContent = U().copy;
+    const meta = figure.querySelector(".meta");
+    meta.textContent = `${fx.id} · ${size} · ${m.loop ? U().loop : m.duration + " " + U().sec}`;
+  };
+  t.label();
   tiles.push(t);
   return figure;
 }
 
+function applyLang() {
+  document.documentElement.lang = lang === "th" ? "th" : "en";
+  document.documentElement.dataset.lang = lang;
+  document.querySelector("#lang").textContent = U().langBtn;
+  document.querySelectorAll(".count").forEach((n) => (n.textContent = FX.length));
+  document.querySelector("#q").placeholder = U().search;
+  refs.chips.forEach((c) => (c.el.textContent = `${c.label()} ${c.n}`));
+  refs.heads.forEach(({ sec, c, count }) => {
+    const [name, blurb] = catOf(c);
+    sec.querySelector("h3").textContent = `${name} (${count})`;
+    sec.querySelector(".blurb").textContent = blurb;
+  });
+  tiles.forEach((t) => t.label());
+}
+
 function build() {
-  $("#count").textContent = FX.length;
+  document.querySelectorAll("#count,#count2,.count").forEach((n) => (n.textContent = FX.length));
   const main = $("#grid");
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
@@ -177,8 +219,9 @@ function build() {
     const list = FX.filter((f) => f.cat === c.id);
     if (!list.length) continue;
     const grid = el("div", { className: "grid" });
-    const sec = el("section", { id: c.id }, [el("h3", { textContent: `${c.name} (${list.length})` }), el("p", { className: "blurb", textContent: c.blurb }), grid]);
+    const sec = el("section", { id: c.id }, [el("h3"), el("p", { className: "blurb" }), grid]);
     sections.push({ c, sec, list });
+    refs.heads.push({ sec, c, count: list.length });
     for (const fx of list) {
       const f = card(fx);
       grid.append(f);
@@ -186,17 +229,24 @@ function build() {
     }
     main.append(sec);
   }
-  $("#chips").append(...[{ id: "all", name: "ทั้งหมด", n: FX.length }, ...sections.map((s) => ({ id: s.c.id, name: s.c.name, n: s.list.length }))].map((c) => {
-    const b = el("a", { className: "chip", href: "#" + c.id, textContent: `${c.name} ${c.n}` });
+  const chipList = [{ id: "all", label: () => U().all, n: FX.length }, ...sections.map((s) => ({ id: s.c.id, label: () => catOf(s.c)[0], n: s.list.length }))];
+  $("#chips").append(...chipList.map((c) => {
+    const b = el("a", { className: "chip", href: "#" + c.id });
+    refs.chips.push({ el: b, label: c.label, n: c.n });
     return b;
   }));
   $("#q").addEventListener("input", (e) => {
     const q = e.target.value.trim().toLowerCase();
     for (const t of tiles) {
-      const hay = [t.fx.id, t.fx.name, t.fx.meta.desc, ...(t.fx.meta.tags || [])].join(" ").toLowerCase();
+      const hay = [t.fx.id, t.fx.name, t.fx.meta.desc, nameOf(t.fx), descOf(t.fx), ...(t.fx.meta.tags || [])].join(" ").toLowerCase();
       t.fig.hidden = !!q && !hay.includes(q);
     }
     sections.forEach((s) => (s.sec.hidden = s.list.every((f) => tiles.find((x) => x.fx === f).fig.hidden)));
+  });
+  $("#lang").addEventListener("click", () => {
+    lang = lang === "th" ? "en" : "th";
+    try { localStorage.setItem("fxlang", lang); } catch {}
+    applyLang();
   });
   const frameLoop = () => {
     for (const t of tiles) if (t.visible && t.player && !t.fig.hidden && (!reduced || t.hover)) t.player.tick(1 / 60);
@@ -208,3 +258,4 @@ function build() {
 }
 
 build();
+applyLang();

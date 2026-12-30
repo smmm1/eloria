@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>มาริส · เมืองแห่งนักผจญภัย · เอโลเรีย</title>
+<style>
+html,body{margin:0;height:100%;background:#0d0a14;color:#f5ecd2;font-family:"Sarabun",system-ui,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;background:#000;display:block}
+#hud{position:fixed;left:8px;top:8px;display:flex;flex-direction:column;gap:6px;pointer-events:none;font-size:13px}
+.box{background:rgba(18,14,28,.85);border:1px solid #c9a24a;border-radius:6px;padding:6px 10px;line-height:1.5}
+#dlg{position:fixed;left:8px;right:8px;bottom:8px;background:rgba(18,14,28,.94);border:2px solid #c9a24a;border-radius:8px;padding:10px 14px;display:none;font-size:15px;line-height:1.6;max-height:40%;overflow:auto}
+#dlg b{color:#f0c96a}
+#dlg .hint{color:#9c8a66;font-size:12px}
+#pad{position:fixed;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:5px}
+#pad button{font:inherit;font-size:16px;background:rgba(42,31,64,.85);color:#f0c96a;border:1px solid #c9a24a;border-radius:8px}
+#acts{position:fixed;left:10px;bottom:10px;display:flex;gap:6px}
+#acts button{font:inherit;background:rgba(42,31,64,.9);color:#f0c96a;border:1px solid #c9a24a;border-radius:8px;padding:8px 12px}
+.empty{visibility:hidden}
+@media (pointer:fine){#pad,#acts{display:none}}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="hud">
+  <div class="box" id="where">โหลดเมือง…</div>
+  <div class="box" id="stats"></div>
+</div>
+<div id="dlg"></div>
+<div id="pad">
+  <div class="empty"></div><button data-k="up">▲</button><div class="empty"></div>
+  <button data-k="left">◀</button><div class="empty"></div><button data-k="right">▶</button>
+  <div class="empty"></div><button data-k="down">▼</button><div class="empty"></div>
+</div>
+<div id="acts"><button data-k="e">คุย/ใช้ [E]</button><button data-k="f">บิน [F]</button></div>
+<script>
+"use strict";
+/* ==========================================================
+   มาริส — เมืองของสำนักนักผจญภัย (ออกแบบขึ้นเองในเว็บเอโลเรีย)
+   - ตัวละครเรนเจอร์ มาร์ค เดินสำรวจ คุย กิน นอน เข้าอาคาร และบินได้
+   - NPC 60 ตัว มีชื่อ อาชีพ ที่ทำงาน ที่พัก กิจวัตรรายวัน บทพูด ความต้องการ เผ่า และลักษณะ
+   - เผ่าและประเทศอ่านจาก ../../data.json
+   ========================================================== */
+
+const TS = 16;                 // ขนาดกระเบื้อง (พิกเซล)
+const MW = 60, MH = 44;        // ขนาดเมือง (กระเบื้อง)
+const VW = 320, VH = 200;      // ขนาดจอภายใน (พิกเซล)
+const T = { GRASS:0, ROAD:1, WATER:2, ROOF:3, WALL:4, FLOOR:5, TREE:6, BRIDGE:7, STONE:8, DOOR:9,
+            COUNTER:10, BED:11, TABLE:12, SHELF:13, ALTAR:14, STALL:15, FIELD:16, WOOD:17 };
+const PASS = new Set([T.GRASS, T.ROAD, T.BRIDGE, T.STONE, T.DOOR, T.FLOOR, T.FIELD, T.WOOD]);
+const COINS = ["ทองแดง", "เงิน", "ทองคำ"];
+
+// ---------- สุ่มแบบกำหนดค่าได้ ----------
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rnd = mulberry(20260101);
+const pick = arr => arr[(rnd() * arr.length) | 0];
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+// ---------- แผนที่เมือง ----------
+const BUILDINGS = [
+  { id:"guild",   name:"สำนักนักผจญภัยมาริส", kind:"guild",   x:20, y:4,  w:14, h:9 },
+  { id:"inn",     name:"ร้านนกนางแอ่น (โรงเตี๊ยม)", kind:"inn", x:4, y:24, w:9, h:7 },
+  { id:"smithy",  name:"โรงตีเหล็กลุงโบร",  kind:"smithy",  x:36, y:24, w:8, h:7 },
+  { id:"temple",  name:"วิหารแสงเช้า",      kind:"temple",  x:4,  y:4,  w:9, h:8 },
+  { id:"library", name:"หอจดหมายเหตุมาริส",  kind:"library", x:36, y:4,  w:9, h:8 },
+  { id:"bakery",  name:"ร้านขนมปังป้าเอมมี่", kind:"bakery",  x:4,  y:34, w:7, h:6 },
+  { id:"healer",  name:"คลินิกหมอสมุนไพร",  kind:"healer",  x:50, y:14, w:7, h:6 },
+  { id:"guard",   name:"ฐานเวรยามประตูเมือง", kind:"guard",  x:50, y:24, w:7, h:6 },
+  { id:"h1", name:"บ้านหลังที่ 1", kind:"home", x:14, y:28, w:5, h:4 },
+  { id:"h2", name:"บ้านหลังที่ 2", kind:"home", x:20, y:28, w:5, h:4 },
+  { id:"h3", name:"บ้านหลังที่ 3", kind:"home", x:14, y:37, w:5, h:4 },
+  { id:"h4", name:"บ้านหลังที่ 4", kind:"home", x:20, y:37, w:5, h:4 },
+  { id:"h5", name:"บ้านหลังที่ 5", kind:"home", x:4,  y:16, w:5, h:4 },
+  { id:"h6", name:"บ้านหลังที่ 6", kind:"home", x:4,  y:18, w:5, h:4 },
+  { id:"h7", name:"บ้านหลังที่ 7", kind:"home", x:50, y:6,  w:5, h:4 },
+  { id:"h8", name:"บ้านหลังที่ 8", kind:"home", x:56, y:6,  w:4, h:4 },
+  { id:"h9", name:"บ้านหลังที่ 9", kind:"home", x:50, y:34, w:5, h:4 },
+  { id:"h10",name:"บ้านหลังที่ 10",kind:"home", x:56, y:34, w:4, h:4 },
+  { id:"h11",name:"บ้านหลังที่ 11",kind:"home", x:56, y:16, w:4, h:4 },
+];
+const POINTS = {                   // จุดทำงานที่ไม่ใช่อาคาร
+  market: { x:39, y:37, name:"ตลาดเช้าและแผงลอย" },
+  field:  { x:48, y:42, name:"ทุ่งนาทางใต้" },
+  plaza:  { x:29, y:19, name:"ลานกลางเมือง" },
+};
+const map = new Array(MW * MH).fill(T.GRASS);
+const idx = (x, y) => y * MW + x;
+const inBounds = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
+function fill(x, y, w, h, t) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (inBounds(i, j)) map[idx(i, j)] = t; }
+function genMap() {
+  fill(0, 22, MW, 2, T.ROAD);           // ถนนหลักตะวันออก-ตะวันตก
+  fill(14, 0, 2, MH, T.ROAD);           // ถนนฝั่งตะวันตก
+  fill(46, 0, 2, MH, T.ROAD);           // ถนนฝั่งตะวันออก
+  fill(0, 40, MW, 2, T.ROAD);           // ถนนใต้
+  fill(24, 17, 12, 9, T.STONE);         // ลานกลาง
+  fill(30, 0, 2, MH, T.WATER);          // แม่น้ำเฮลันไหลผ่านเมือง
+  fill(30, 22, 2, 2, T.BRIDGE);         // สะพานกลาง
+  fill(30, 40, 2, 2, T.BRIDGE);         // สะพานใต้
+  fill(44, 42, 10, 2, T.FIELD);         // ทุ่งนา
+  for (let y = 36; y < 40; y++) for (let x = 34; x < 44; x++) if ((x + y) % 2 === 0) map[idx(x, y)] = T.STALL; // แผงลอย
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const i = idx(x, y), h = hash(x, y);
+    if (map[i] === T.GRASS && h > 0.93 && !(x < 2 || y < 2)) map[i] = T.TREE;
+  }
+  for (const b of BUILDINGS) {
+    fill(b.x, b.y, b.w, b.h, T.ROOF);
+    for (let x = b.x; x < b.x + b.w; x++) { map[idx(x, b.y)] = T.WALL; map[idx(x, b.y + b.h - 1)] = T.WALL; }
+    for (let y = b.y; y < b.y + b.h; y++) { map[idx(b.x, y)] = T.WALL; map[idx(b.x + b.w - 1, y)] = T.WALL; }
+    const d = doorOf(b);
+    map[idx(d.x, d.y)] = T.DOOR;
+    if (inBounds(d.x, d.y + 1)) { const o = idx(d.x, d.y + 1); if (map[o] === T.GRASS || map[o] === T.TREE) map[o] = T.ROAD; }
+  }
+}
+const doorOf = b => ({ x: b.x + Math.floor(b.w / 2), y: b.y + b.h - 1 });
+const outsideOf = b => ({ x: doorOf(b).x, y: doorOf(b).y + 1 });
+const tileAt = (x, y) => inBounds(x, y) ? map[idx(x, y)] : T.WATER;
+
+// ---------- ภายในอาคาร ----------
+const IW = 14, IH = 10;
+function interiorFor(b) {
+  const g = new Array(IW * IH).fill(T.FLOOR);
+  const set = (x, y, t) => { if (x >= 0 && y >= 0 && x < IW && y < IH) g[y * IW + x] = t; };
+  for (let x = 0; x < IW; x++) { set(x, 0, T.WALL); set(x, IH - 1, T.WALL); }
+  for (let y = 0; y < IH; y++) { set(0, y, T.WALL); set(IW - 1, y, T.WALL); }
+  set(IW / 2 | 0, IH - 1, T.DOOR);
+  const k = b.kind;
+  if (k === "inn") { for (let x = 2; x < 12; x++) set(x, 2, T.COUNTER); [[3,6],[6,6],[9,6],[3,8],[9,8]].forEach(([x,y]) => set(x,y,T.TABLE)); set(12,7,T.BED); set(12,8,T.BED); }
+  if (k === "guild") { for (let x = 3; x < 11; x++) set(x, 2, T.COUNTER); for (let y = 4; y < 8; y++) set(1, y, T.SHELF); }
+  if (k === "smithy") { for (let x = 3; x < 7; x++) set(x, 3, T.COUNTER); }
+  if (k === "bakery") { for (let x = 2; x < 12; x++) set(x, 2, T.COUNTER); }
+  if (k === "healer") { for (let x = 3; x < 10; x++) set(x, 2, T.COUNTER); set(11, 5, T.SHELF); }
+  if (k === "guard") { for (let x = 4; x < 10; x++) set(x, 2, T.COUNTER); }
+  if (k === "temple") { set(7, 2, T.ALTAR); }
+  if (k === "library") { for (let x = 2; x < 12; x++) { set(x, 2, T.SHELF); set(x, 6, T.SHELF); } }
+  if (k === "home") { set(2, 2, T.BED); set(3, 2, T.BED); set(8, 5, T.TABLE); }
+  return g;
+}
+const interiors = {};
+const spotsFor = b => { const s = []; for (let y = 3; y <= 5; y++) for (let x = 2; x < IW - 2; x++) s.push({ x, y }); return s; };
+
+// ---------- NPC 60 ตัว ----------
+const FIRST = ["อาร์เวน","เมโรว์","ซิลวา","ดาริล","โอเรน","ลีอาน","เซฟิน","คาลัม","นาเดีย","ทอร์ริส","ไอรีน","บรอค","เฟนนา","ฮอลท์","มิรา","คอร์แบน","ยูนา","เบรนน์","ลูเซีย","ซาวิก","รีนา","โทบิน","เอลสเพธ","กรอม","ซีเลีย","ไรเดน","เฮลกา","วาเลรี","โอดิน","เอวา","ซอร์น","ไลรา","กอร์ดอน","มาลิน","ดีคอน","ฟลอร่า","เรย์ก้า","บาสตี","อีไรน์","ทาลิส","กวินน์","เฟลิกซ์","โนรา","แบรดี้","ไอแซก","สแตลลา","คิแรน","ฟีโอน่า","รอน","วิกกี้","โมเดสต์","ไซแรส","ลิลลี่","เรเว่น","เบ็นนี่","ซิกริด","ออร์สัน","เอสม่า","คาสเปอร์","นิมิน"];
+const LAST = ["ไฟร์วินด์","สโตนไฮม์","ลาร์คสปัน","ดอร์เวย์","เฮลวูด","คัลลาเฮน","เวลดอน","มอร์กาน","ลูฟท์","แบล็กบริดจ์","เอเวอร์ลี","โรเวน","ชอว์น","มิสตี้มอร์","เรดฮิลล์","ทอร์เรส","ออลค็อต","เบรคเวล","ไรม์","สปาร์โรว์"];
+const ROLES = [
+  { r:"พนักงานต้อนรับสำนัก", w:"guild",  lines:["ยินดีต้อนรับสู่สำนักนักผจญภัยมาริส", "ลงทะเบียนก่อนรับเควส ระดับแรกคือ เหล็ก"] },
+  { r:"เจ้าของโรงเตี๊ยม",     w:"inn",    lines:["ที่นี่มีอาหารร้อนและห้องพักสำหรับนักผจญภัย", "เลือกโต๊ะได้เลย ราคาไม่แพง"] },
+  { r:"ช่างตีเหล็ก",          w:"smithy", lines:["ดาบเหล็กเล่มนี้ตีเองกับมือ", "ถ้าจะเข้าดันเจี้ยน ซ่อมอาวุธก่อนเสมอ"] },
+  { r:"ช่างทำขนมปัง",         w:"bakery", lines:["ขนมปังอุ่นๆ เพิ่งออกจากเตา", "ตื่นตีสามทุกวัน ยังไม่เคยเบื่อ"] },
+  { r:"นักบวชแห่งวิหาร",      w:"temple", lines:["แสงเช้าส่องทุกคนอย่างเท่าเทียม", "ถ้าบาดเจ็บ ให้มาสวดภาวนาก่อน"] },
+  { r:"บรรณารักษ์",           w:"library",lines:["หนังสือเก่าที่นี่บันทึกประวัติศาสตร์ของอาริสเทีย", "ระวังตัวหนังสือที่ใช้มือเปิดด้วยความระมัดระวัง"] },
+  { r:"หมอสมุนไพร",           w:"healer", lines:["ยาจากตะไคร่และรากไม้ช่วยรักษาได้หลายอย่าง", "ถ้าปวดแผลเก่า มาคุยกันได้"] },
+  { r:"ยามประตูเมือง",        w:"guard",  lines:["ดูแลความเรียบร้อยของเมือง", "ใครเข้าเมืองต้องลงทะเบียน ไม่มีข้อยกเว้น"] },
+  { r:"พ่อค้าแผงลอย",         w:"market", lines:["ของดีราคาถูก มาดูก่อนได้", "วันนี้ของเข้าใหม่จากทางเหนือ"] },
+  { r:"ชาวนา",                w:"field",  lines:["ฤดูนี้ข้าวสาลีงามมาก", "ระวังหมาป่าที่มาแถวขอบทุ่ง"] },
+  { r:"ช่างไม้",              w:"plaza",  lines:["ซ่อมบ้านแลกกับอาหารก็ได้", "ไม้ของเมืองเอาจากป่าทางใต้"] },
+  { r:"เด็กส่งของ",           w:"plaza",  lines:["มีจดหมายต้องส่งไหม เร็วกว่าม้าอีก", "หนูจะรีบไปแล้ว!"] },
+  { r:"ชาวบ้าน",              w:"plaza",  lines:["อากาศวันนี้ดีจัง", "ได้ยินข่าวจากเมืองอื่นบ้างไหม"] },
+];
+// เผ่าและประเทศจากข้อมูลเว็บ จะเติมหลังโหลดเสร็จ
+let TRIBES = ["มนุษย์"], NATIONS = ["ราชอาณาจักรเอลดรีด"];
+const WANTS = ["อยากหาเควสที่จ่ายดี", "อยากได้เหรียญทองแดงคืนหนี้", "กลัวว่าดันเจี้ยนจะขยายออกมาถึงเมือง", "อยากให้ลูกเรียนหนังสือ", "อยากซื้อดาบดีๆ สักเล่ม", "เหนื่อยจากงานทั้งวัน", "อยากได้เพื่อนร่วมทาง", "อยากรู้ว่ามาร์คมาจากโลกไหน"];
+const NPCS = [];
+function makeNpcs(count = 60) {
+  const humanTribe = "มนุษย์";
+  for (let i = 0; i < count; i++) {
+    const role = i < 13 ? ROLES[i] : (i % 5 === 0 ? ROLES[10] : (i % 3 === 0 ? ROLES[9] : ROLES[12]));
+    const isNonHuman = i % 4 === 2 && TRIBES.length > 1;
+    const tribe = isNonHuman ? TRIBES[1 + (i % (TRIBES.length - 1))] : humanTribe;
+    const home = i < 36 ? BUILDINGS.filter(b => b.kind === "home")[i % 11] : null;
+    NPCS.push({
+      id: i, name: pick(FIRST) + " " + pick(LAST), role: role.r, roleDef: role, work: role.w,
+      tribe, nation: pick(NATIONS),
+      home: home ? home.id : null,
+      hair: pick(["#3b2412","#7a3e1d","#c9a24a","#222","#e8e0d0","#a33b2a","#5b4a7a"]),
+      skin: isNonHuman ? pick(["#7aa05a","#6b8e3a","#9aa0a6","#4a6b4a"]) : pick(["#f2c9a0","#d9a57a","#b07a52","#7a4a2b"]),
+      shirt: pick(["#2e7d4f","#3a62e0","#9b2d2d","#c9a24a","#5a2e0e","#4a4a6a","#e8d8b0"]),
+      pants: pick(["#2a1f40","#3b2412","#333","#5a4a2b"]),
+      want: pick(WANTS),
+      trust: 0,
+      x: 0, y: 0, path: [], insideOf: null, desire: null, speed: 1.3 + rnd() * 0.5, wander: 0, talked: 0,
+      activity: "",
+    });
+  }
+  // วางตำแหน่งเริ่มต้นบนถนน
+  const roadTiles = []; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (map[idx(x, y)] === T.ROAD || map[idx(x, y)] === T.STONE) roadTiles.push({ x, y });
+  for (const n of NPCS) { const p = pick(roadTiles); n.x = p.x + 0.5; n.y = p.y + 0.5; }
+}
+
+// ---------- เวลาและสถานะผู้เล่น ----------
+const clock = { min: 6 * 60 + 0, day: 1 };
+const player = { x: 0, y: 0, dir: "down", fly: false, walk: 0, inside: null, stats: { hunger: 80, energy: 90, purse: [10, 0, 0] } };
+let dialog = null, msg = "", msgT = 0;
+
+// ---------- ผังการเดินและกิจวัตร ----------
+function bfs(sx, sy, gx, gy, grid, pass) {
+  const sxI = Math.floor(sx), syI = Math.floor(sy), gxI = gx | 0, gyI = gy | 0;
+  if (sxI === gxI && syI === gyI) return [];
+  const prev = new Map(), q = [[sxI, syI]], key = (x, y) => y * 1000 + x;
+  prev.set(key(sxI, syI), null); let head = 0, found = false;
+  while (head < q.length && q.length < 6000) {
+    const [x, y] = q[head++];
+    if (x === gxI && y === gyI) { found = true; break; }
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (!inBounds(nx, ny) || prev.has(k)) continue;
+      if (!pass(grid, nx, ny)) continue;
+      prev.set(k, key(x, y)); q.push([nx, ny]);
+    }
+  }
+  if (!found) return null;
+  const path = []; let k = key(gxI, gyI);
+  while (k !== undefined && k !== null && prev.get(k) !== null) { path.push({ x: (k % 1000) + 0.5, y: Math.floor(k / 1000) + 0.5 }); k = prev.get(k); }
+  return path.reverse();
+}
+const passOutside = (_, x, y) => PASS.has(tileAt(x, y));
+function desireOf(n, m) {
+  const h = Math.floor(m / 60) % 24;
+  if (h >= 22 || h < 6) return n.home ? { b: n.home, sleep: true } : { b: "inn", sleep: true };
+  if (h === 12) return { b: "inn", eat: true };
+  if (h >= 8 && h < 17) {
+    if (BUILDINGS.some(b => b.id === n.work)) return { b: n.work };
+    const p = POINTS[n.work] || POINTS.plaza;
+    return { p, label: p.name };
+  }
+  if (n.wander <= 0) { n.wander = 15 + rnd() * 20; n.wanderTo = null; }
+  if (!n.wanderTo) {
+    const spots = [POINTS.plaza, POINTS.market];
+    const sp = pick(spots);
+    n.wanderTo = { x: sp.x + ((rnd() * 8) | 0) - 4, y: sp.y + ((rnd() * 6) | 0) - 3 };
+  }
+  return { p: n.wanderTo, label: "เดินเล่นในเมือง" };
+}
+function labelOf(n, d) {
+  if (d.sleep) return "กำลังนอน";
+  if (d.eat) return "กินข้าวที่โรงเตี๊ยม";
+  if (d.b) { const b = BUILDINGS.find(x => x.id === d.b); return b ? (n.work === d.b ? "ทำงานที่" + b.name : "อยู่ที่" + b.name) : ""; }
+  return d.label || "เดินเล่น";
+}
+function updateNpcs(dt) {
+  for (const n of NPCS) {
+    const d = desireOf(n, clock.min);
+    n.desire = d; n.activity = labelOf(n, d);
+    if (n.wander > 0) n.wander -= dt;
+    if (n.insideOf) {
+      const want = d.b && d.b === n.insideOf;
+      if (!want) { // ออกจากอาคาร
+        const b = BUILDINGS.find(x => x.id === n.insideOf);
+        const o = outsideOf(b); n.insideOf = null; n.x = o.x + 0.5; n.y = o.y + 0.5; n.path = [];
+      }
+      continue;
+    }
+    if (!d.b && !d.p) continue;
+    const goal = d.b ? doorOf(BUILDINGS.find(x => x.id === d.b)) : d.p;
+    if (!n.path.length) {
+      const gx = goal.x, gy = goal.y;
+      if (Math.floor(n.x) === gx && Math.floor(n.y) === gy) {
+        if (d.b) { n.insideOf = d.b; continue; }
+        n.wanderTo = null; continue;
+      }
+      n.path = bfs(n.x, n.y, gx, gy, null, passOutside) || [];
+      if (!n.path.length && d.p) { n.wanderTo = null; }
+    }
+    if (n.path.length) {
+      const t = n.path[0], dx = t.x - n.x, dy = t.y - n.y, len = Math.hypot(dx, dy), step = n.speed * dt;
+      if (len <= step) { n.x = t.x; n.y = t.y; n.path.shift(); }
+      else { n.x += dx / len * step; n.y += dy / len * step; }
+    }
+  }
+}
+
+// ---------- ผู้เล่น ----------
+function canMove(x, y) {
+  if (player.inside) {
+    const g = interiors[player.inside.id];
+    const tx = Math.floor(x), ty = Math.floor(y);
+    if (tx < 0 || ty < 0 || tx >= IW || ty >= IH) return false;
+    return PASS.has(g[ty * IW + tx]);
+  }
+  if (player.fly) return inBounds(Math.floor(x), Math.floor(y));
+  return PASS.has(tileAt(Math.floor(x), Math.floor(y)));
+}
+const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+const keys = {};
+function updatePlayer(dt) {
+  let dx = 0, dy = 0;
+  for (const k in DIRS) if (keys[k]) { dx += DIRS[k][0]; dy += DIRS[k][1]; }
+  if (dx || dy) {
+    const len = Math.hypot(dx, dy), sp = (player.fly ? 4 : 3.2) * dt;
+    const nx = player.x + dx / len * sp, ny = player.y + dy / len * sp;
+    if (canMove(nx, player.y)) player.x = nx;
+    if (canMove(player.x, ny)) player.y = ny;
+    player.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+    player.walk += dt * 8;
+  }
+  const stat = player.stats;
+  stat.hunger = Math.max(0, stat.hunger - dt * (player.fly ? 0.5 : 0.25) * clock.speed);
+  stat.energy = Math.max(0, stat.energy - dt * (player.fly ? 0.6 : 0.15) * clock.speed);
+  // เข้า/ออกอาคาร
+  if (!player.inside) {
+    const tx = Math.floor(player.x), ty = Math.floor(player.y);
+    const b = BUILDINGS.find(bb => doorOf(bb).x === tx && doorOf(bb).y === ty);
+    if (b && (dx || dy)) enterBuilding(b);
+  } else {
+    const g = interiors[player.inside.id];
+    const tx = Math.floor(player.x), ty = Math.floor(player.y);
+    if (tx === (IW / 2 | 0) && ty === IH - 1) exitBuilding();
+  }
+}
+function enterBuilding(b) {
+  if (!interiors[b.id]) interiors[b.id] = interiorFor(b);
+  player.inside = b;
+  player.x = (IW / 2 | 0) + 0.5; player.y = IH - 2.5;
+  flash(`เข้าไปที่${b.name}`);
+}
+function exitBuilding() {
+  const b = player.inside, o = outsideOf(b);
+  player.inside = null;
+  player.x = o.x + 0.5; player.y = o.y + 0.5 + 0.2;
+}
+function flash(s) { msg = s; msgT = 2.5; }
+
+// ---------- การกระทำ E ----------
+function nearestNpc(maxD = 1.8) {
+  let best = null, bd = maxD;
+  for (const n of NPCS) {
+    const inSameScene = player.inside ? n.insideOf === player.inside.id : !n.insideOf;
+    if (!inSameScene) continue;
+    const d = Math.hypot(n.x - player.x, n.y - player.y);
+    if (d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+function nearestFurniture() {
+  if (!player.inside) return null;
+  const g = interiors[player.inside.id], px = Math.floor(player.x), py = Math.floor(player.y);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const x = px + dx, y = py + dy;
+    if (x < 0 || y < 0 || x >= IW || y >= IH) continue;
+    const t = g[y * IW + x];
+    if ([T.COUNTER, T.BED, T.TABLE, T.ALTAR, T.SHELF].includes(t)) return { t, x, y };
+  }
+  return null;
+}
+function interact() {
+  if (dialog) { advanceDialog(); return; }
+  const n = nearestNpc();
+  if (n) { openDialog(n); return; }
+  const f = nearestFurniture();
+  if (!f) { flash("ไม่มีอะไรให้ทำตรงนี้"); return; }
+  const st = player.stats, b = player.inside;
+  if (f.t === T.TABLE || (f.t === T.COUNTER && ["inn","bakery"].includes(b.kind))) {
+    if (st.purse[0] < 2) return flash("เหรียญทองแดงไม่พอ (ต้อง 2)");
+    st.purse[0] -= 2; st.hunger = Math.min(100, st.hunger + 40);
+    return flash("กินมื้อเที่ยงอิ่มท้อง −2 ทองแดง");
+  }
+  if (f.t === T.BED) {
+    if (b.kind === "home" && b.id) {
+      const wasNight = clock.min >= 22 * 60 || clock.min < 6 * 60;
+      clock.min = wasNight ? 6 * 60 : (clock.min + 8 * 60) % (24 * 60);
+      st.energy = 100; flash("นอนหลับพักผ่อนจนเช้า");
+    } else {
+      if (st.purse[0] < 3) return flash("ค่าห้องพัก 3 ทองแดง ไม่พอ");
+      st.purse[0] -= 3; st.energy = 100; clock.min = Math.max(clock.min, 6 * 60) + 60; flash("เช่าห้องนอนที่โรงเตี๊ยม −3 ทองแดง");
+    }
+    return;
+  }
+  if (f.t === T.ALTAR) return flash("สวดภาวนาอยู่ครู่หนึ่ง จิตใจสงบลง");
+  if (f.t === T.SHELF) return flash("หนังสือเก่าเรียงเป็นแถวยาว");
+  if (f.t === T.COUNTER) return flash("พนักงานมองมาที่คุณ ลองคุยกับคนที่ยืนอยู่หน้าเคาน์เตอร์ดู");
+}
+function openDialog(n) {
+  const h = Math.floor(clock.min / 60);
+  const greet = h < 11 ? "สวัสดีตอนเช้า" : h < 17 ? "สวัสดีตอนบ่าย" : h < 21 ? "สวัสดีตอนเย็น" : "ดึกแล้วนะ";
+  const lines = [greet + " ฉันชื่อ " + n.name + " ทำงานเป็น" + n.role, pick(n.roleDef.lines)];
+  if (n.tribe !== "มนุษย์") {
+    lines.push(n.trust < 2 ? "(ยืนห่างไปหนึ่งก้าว) เรารู้ว่าคนมักไม่ไว้ใจพวกเรา เรารู้ตัวดี" : "ตอนนี้พอคุยกันได้แล้ว ขอบคุณที่ไม่ดูถูก");
+    n.trust = Math.min(5, n.trust + 1);
+  }
+  lines.push("ฉันมาจาก" + n.nation + " " + n.want + ".");
+  dialog = { n, lines, i: 0 };
+  renderDialog();
+}
+function advanceDialog() {
+  dialog.i++;
+  if (dialog.i >= dialog.lines.length) { dialog = null; document.getElementById("dlg").style.display = "none"; return; }
+  renderDialog();
+}
+function renderDialog() {
+  const el = document.getElementById("dlg");
+  el.style.display = "block";
+  el.innerHTML = `<b>${dialog.n.name}</b> <span class="hint">· ${dialog.n.tribe} · ${dialog.n.nation}</span><br>${dialog.lines[dialog.i]}<br><span class="hint">ตอนนี้: ${dialog.n.activity} · [E] ต่อ</span>`;
+}
+
+// ---------- วาดรูป ----------
+const ctx = document.getElementById("c").getContext("2d");
+ctx.imageSmoothingEnabled = false;
+function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, w, h); }
+function drawTile(t, x, y, px, py, inside, time) {
+  const h = hash(x, y);
+  switch (t) {
+    case T.GRASS: R(px, py, TS, TS, h > 0.5 ? "#3e6b34" : "#427539"); if (h > 0.7) R(px + 3, py + 4, 2, 2, "#4f8a43"); break;
+    case T.ROAD: R(px, py, TS, TS, "#a6865a"); if (h > 0.6) R(px + 5, py + 9, 2, 1, "#8a6d45"); break;
+    case T.WATER: R(px, py, TS, TS, "#2f5d8a"); if ((x + y + (time / 400 | 0)) % 3 === 0) R(px + 4, py + 6, 6, 1, "#6a9ad0"); break;
+    case T.ROOF: R(px, py, TS, TS, "#8a3b2a"); if ((x + y) % 2) R(px + 2, py + 2, 12, 2, "#a04a35"); break;
+    case T.WALL: R(px, py, TS, TS, "#3b2a1e"); break;
+    case T.FLOOR: case T.WOOD: R(px, py, TS, TS, "#7a5a3a"); if ((x + y) % 2) R(px, py + 7, TS, 1, "#6a4a2e"); break;
+    case T.TREE: R(px, py, TS, TS, "#3e6b34"); R(px + 5, py + 11, 6, 4, "#5a3a1e"); R(px + 2, py + 2, 12, 10, "#2a5a24"); R(px + 4, py + 4, 4, 3, "#3f7a36"); break;
+    case T.BRIDGE: R(px, py, TS, TS, "#7a5a3a"); R(px, py + 4, TS, 1, "#4a3420"); R(px, py + 11, TS, 1, "#4a3420"); break;
+    case T.STONE: R(px, py, TS, TS, "#8a8a92"); R(px + 1, py + 1, 6, 6, "#9a9aa2"); R(px + 9, py + 9, 6, 6, "#7a7a82"); break;
+    case T.DOOR: R(px, py, TS, TS, "#5a3a1e"); R(px + 6, py + 6, 4, 6, "#c9a24a"); break;
+    case T.COUNTER: R(px, py, TS, TS, "#5a3a1e"); R(px, py, TS, 4, "#9a6b2f"); break;
+    case T.BED: R(px, py, TS, TS, "#4a3a6a"); R(px + 1, py + 2, 14, 4, "#e8d8b0"); R(px + 1, py + 8, 14, 6, "#9b2d2d"); break;
+    case T.TABLE: R(px + 2, py + 4, 12, 8, "#7a4a22"); R(px + 2, py + 4, 12, 2, "#9a6b2f"); break;
+    case T.SHELF: R(px, py, TS, TS, "#5a3a1e"); R(px + 1, py + 2, 14, 2, "#c9a24a"); R(px + 1, py + 8, 14, 2, "#9b2d2d"); break;
+    case T.ALTAR: R(px, py, TS, TS, "#5a4a2b"); R(px + 4, py + 2, 8, 10, "#f0c96a"); break;
+    case T.STALL: R(px, py, TS, TS, "#a6865a"); R(px + 1, py + 1, 14, 5, "#c94b3a"); R(px + 2, py + 8, 12, 6, "#8a6d45"); break;
+    case T.FIELD: R(px, py, TS, TS, "#c9a24a"); R(px, py + 6, TS, 1, "#8a6d2a"); R(px, py + 12, TS, 1, "#8a6d2a"); break;
+    default: R(px, py, TS, TS, "#000");
+  }
+}
+function drawChar(cx, cy, n, frame, fly, you) {
+  // cx, cy: กลางตัว (พิกเซล)
+  const bob = fly ? -4 + Math.sin(frame * 1.5) * 1.5 : 0;
+  const x = Math.round(cx), y = Math.round(cy + bob);
+  if (!fly) R(x - 4, y + 9, 8, 2, "rgba(0,0,0,.3)");
+  const skin = you ? "#f2c9a0" : n.skin, hair = you ? "#3b2412" : n.hair;
+  const shirt = you ? "#2e7d4f" : n.shirt, pants = you ? "#2a1f40" : n.pants;
+  const nonHuman = !you && n.tribe !== "มนุษย์";
+  const isSlime = !you && n.tribe.includes("สไลม์");
+  if (isSlime) { R(x - 5, y + 3, 10, 7, "#6ad16a"); R(x - 3, y + 1, 6, 3, "#8ce38c"); R(x - 2, y + 5, 1, 1, "#000"); R(x + 1, y + 5, 1, 1, "#000"); return; }
+  if (fly) { R(x - 9, y + 2, 4, 6, "#e8e8f0"); R(x + 5, y + 2, 4, 6, "#e8e8f0"); }
+  R(x - 3, y - 6, 6, 4, skin); R(x - 4, y - 7, 8, 2, hair);
+  if (nonHuman && n.tribe.includes("เอลฟ์")) { R(x - 5, y - 6, 2, 2, skin); R(x + 3, y - 6, 2, 2, skin); }
+  if (nonHuman && (n.tribe.includes("ก็อบลิน") || n.tribe.includes("ออร์ค"))) { R(x - 5, y - 5, 2, 2, skin); R(x + 3, y - 5, 2, 2, skin); }
+  if (nonHuman && n.tribe.includes("ออร์ค")) { R(x - 2, y - 2, 1, 2, "#f5ecd2"); R(x + 1, y - 2, 1, 2, "#f5ecd2"); }
+  if (nonHuman && n.tribe.includes("ดวาร์ฟ")) { R(x - 3, y - 2, 6, 3, "#c9a24a"); }
+  R(x - 2, y - 4, 1, 1, "#000"); R(x + 1, y - 4, 1, 1, "#000");
+  R(x - 4, y - 2, 8, 6, shirt);
+  R(x - 4 - (fly ? 0 : 0), y + 4, 2, 2, skin); R(x + 2, y + 4, 2, 2, skin);
+  const step = Math.sign(Math.sin(frame * 2));
+  R(x - 3, y + 4, 3, 5 + step, pants); R(x, y + 4, 3, 5 - step, pants);
+  if (you) R(x + 4, y - 4, 1, 9, "#c9d2dc");
+  if (nonHuman && n.tribe.includes("ลิซาร์ด")) R(x - 6, y + 2, 2, 2, "#6b8e3a");
+}
+function render(time) {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, VW, VH);
+  const inside = player.inside;
+  const cw = inside ? IW : MW, ch = inside ? IH : MH, grid = inside ? interiors[inside.id] : map;
+  const camX = Math.max(0, Math.min(cw * TS - VW, player.x * TS - VW / 2));
+  const camY = Math.max(0, Math.min(ch * TS - VH, player.y * TS - VH / 2));
+  const x0 = Math.max(0, Math.floor(camX / TS)), y0 = Math.max(0, Math.floor(camY / TS));
+  const x1 = Math.min(cw - 1, Math.floor((camX + VW) / TS)), y1 = Math.min(ch - 1, Math.floor((camY + VH) / TS));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const t = grid[y * cw + x], px = x * TS - camX, py = y * TS - camY;
+    drawTile(t, x, y, px, py, !!inside, time);
+  }
+  // NPC
+  const draws = [];
+  for (const n of NPCS) {
+    if (inside) {
+      if (n.insideOf !== inside.id) continue;
+      const k = n.id % 20; const sp = spotsFor(inside)[k];
+      draws.push({ y: sp.y, x: (sp.x + 0.5) * TS - camX, py: (sp.y + 0.5) * TS - camY, n, sleep: n.desire && n.desire.sleep });
+    } else {
+      if (n.insideOf) continue;
+      draws.push({ y: n.y, x: n.x * TS - camX, py: n.y * TS - camY, n, sleep: false });
+    }
+  }
+  draws.push({ y: player.y, x: player.x * TS - camX, py: player.y * TS - camY, you: true, fly: player.fly });
+  draws.sort((a, b) => a.y - b.y);
+  for (const d of draws) {
+    if (d.sleep) { R(d.x - 6, d.py + 3, 12, 5, "#e8d8b0"); R(d.x - 6, d.py + 6, 12, 2, "#9b2d2d"); R(d.x + 2, d.py - 2, 1, 1, "#fff"); continue; }
+    if (d.you) drawChar(d.x, d.py - 2, null, player.walk, player.fly, true);
+    else drawChar(d.x, d.py - 2, d.n, time / 150 + d.n.id, false, false);
+  }
+}
+
+// ---------- วงรอบเกม ----------
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  clock.speed = 1.2;
+  if (!dialog) updatePlayer(dt);
+  clock.min = (clock.min + dt * 60 * clock.speed) % (24 * 60);
+  updateNpcs(dt);
+  render(now);
+  updateHud(dt);
+  requestAnimationFrame(loop);
+}
+function updateHud(dt) {
+  const h = Math.floor(clock.min / 60), m = Math.floor(clock.min % 60);
+  const where = player.inside ? player.inside.name : "ถนนในมาริส";
+  document.getElementById("where").innerHTML = `${where}<br><span style="color:#c9b27a">${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")} · ${player.fly ? "กำลังบิน" : "เดิน"}</span>`;
+  const st = player.stats;
+  document.getElementById("stats").innerHTML = `ความหิว ${Math.round(st.hunger)}/100 · พลังงาน ${Math.round(st.energy)}/100<br>${COINS.map((c, i) => c + " " + st.purse[i]).join(" · ")}`;
+  if (msgT > 0) { msgT -= dt; if (msgT <= 0) msg = ""; }
+}
+function resize() {
+  const s = Math.max(1, Math.floor(Math.min(innerWidth / VW, innerHeight / VH)));
+  const c = document.getElementById("c");
+  c.width = VW; c.height = VH; c.style.width = VW * s + "px"; c.style.height = VH * s + "px";
+}
+addEventListener("resize", resize);
+addEventListener("keydown", e => {
+  const k = { ArrowUp:"up", w:"up", ArrowDown:"down", s:"down", ArrowLeft:"left", a:"left", ArrowRight:"right", d:"right" }[e.key];
+  if (k) { keys[k] = true; e.preventDefault(); }
+  if (e.key === "e" || e.key === "E" || e.key === "Enter") { interact(); }
+  if (e.key === "f" || e.key === "F") { player.fly = !player.fly; flash(player.fly ? "บินขึ้นแล้ว" : "ลงจอดแล้ว"); }
+  if (e.key === "Escape" && dialog) { dialog = null; document.getElementById("dlg").style.display = "none"; }
+});
+addEventListener("keyup", e => {
+  const k = { ArrowUp:"up", w:"up", ArrowDown:"down", s:"down", ArrowLeft:"left", a:"left", ArrowRight:"right", d:"right" }[e.key];
+  if (k) keys[k] = false;
+});
+document.querySelectorAll("#pad button").forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener("pointerdown", () => keys[k] = true);
+  const off = () => keys[k] = false;
+  b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off);
+});
+document.querySelectorAll("#acts button").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.k === "e") interact();
+  if (b.dataset.k === "f") { player.fly = !player.fly; flash(player.fly ? "บินขึ้นแล้ว" : "ลงจอดแล้ว"); }
+}));
+
+// ---------- เริ่มเกม ----------
+genMap();
+player.x = 29.5; player.y = 20.5;
+(async () => {
+  try {
+    const d = await fetch("../../data.json").then(r => r.json());
+    TRIBES = ["มนุษย์", ...d.tribes.map(t => t.name)];
+    NATIONS = d.nations.map(n => n.name);
+  } catch { TRIBES = ["มนุษย์", "ก็อบลิน", "สไลม์", "เอลฟ์ป่า", "ดวาร์ฟ"]; NATIONS = ["ราชอาณาจักรเอลดรีด"]; }
+  makeNpcs(60);
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

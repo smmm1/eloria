@@ -189,7 +189,7 @@ function makeNpcs(count = 60) {
 
 // ---------- เวลาและสถานะผู้เล่น ----------
 const clock = { min: 6 * 60 + 0, day: 1 };
-const player = { x: 0, y: 0, dir: "down", fly: false, walk: 0, inside: null, stats: { hunger: 80, energy: 90, purse: [10, 0, 0] } };
+const player = { x: 0, y: 0, dir: "down", fly: false, walk: 0, moving: false, inside: null, stats: { hunger: 80, energy: 90, purse: [10, 0, 0] } };
 let dialog = null, msg = "", msgT = 0;
 
 // ---------- ผังการเดินและกิจวัตร ----------
@@ -285,6 +285,7 @@ const keys = {};
 function updatePlayer(dt) {
   let dx = 0, dy = 0;
   for (const k in DIRS) if (keys[k]) { dx += DIRS[k][0]; dy += DIRS[k][1]; }
+  player.moving = !!(dx || dy);
   if (dx || dy) {
     const len = Math.hypot(dx, dy), sp = (player.fly ? 4 : 3.2) * dt;
     const nx = player.x + dx / len * sp, ny = player.y + dy / len * sp;
@@ -392,6 +393,22 @@ function renderDialog() {
   el.innerHTML = `<b>${dialog.n.name}</b> <span class="hint">· ${dialog.n.tribe} · ${dialog.n.nation}</span><br>${dialog.lines[dialog.i]}<br><span class="hint">ตอนนี้: ${dialog.n.activity} · [E] ต่อ</span>`;
 }
 
+// ---------- วาดรูปมาร์ค (ตัดจากชีตตัวละครที่ผู้ใช้ให้มา) ----------
+const markImg = new Image();
+markImg.src = "../assets/mark_atlas.png";
+let markMeta = null;
+fetch("../assets/mark_atlas.json").then(r => r.json()).then(j => { markMeta = j.frames; }).catch(() => {});
+function drawMark(cx, cy, fly) {
+  if (!markMeta || !markImg.complete) return drawChar(cx, cy - 2, null, player.walk, fly, true);
+  const view = { down: "front", up: "back", left: "left", right: "right" }[player.dir] || "front";
+  const pose = player.moving ? (Math.floor(player.walk) % 2 ? "walkA" : "walkB") : "idle";
+  const f = markMeta[view + "_" + pose] || markMeta[view + "_idle"];
+  const bob = fly ? -5 + Math.sin(player.walk * 0.5) * 1.5 : 0;
+  const dx = Math.round(cx - f.drawW / 2), dy = Math.round(cy + TS / 2 - f.drawH + bob);
+  if (!fly) R(cx - 6, cy + TS / 2 - 1, 12, 3, "rgba(0,0,0,.3)");
+  ctx.drawImage(markImg, f.x + f.offX, f.y + f.offY, f.drawW, f.drawH, dx, dy, f.drawW, f.drawH);
+}
+
 // ---------- วาดรูป ----------
 const ctx = document.getElementById("c").getContext("2d");
 ctx.imageSmoothingEnabled = false;
@@ -471,7 +488,7 @@ function render(time) {
   draws.sort((a, b) => a.y - b.y);
   for (const d of draws) {
     if (d.sleep) { R(d.x - 6, d.py + 3, 12, 5, "#e8d8b0"); R(d.x - 6, d.py + 6, 12, 2, "#9b2d2d"); R(d.x + 2, d.py - 2, 1, 1, "#fff"); continue; }
-    if (d.you) drawChar(d.x, d.py - 2, null, player.walk, player.fly, true);
+    if (d.you) drawMark(d.x, d.py, player.fly);
     else drawChar(d.x, d.py - 2, d.n, time / 150 + d.n.id, false, false);
   }
 }

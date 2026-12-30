@@ -1,0 +1,101 @@
+{
+ "image": "assets/mark_atlas.png",
+ "frames": {
+  "front_idle": {
+   "x": 0,
+   "y": 0,
+   "drawW": 22,
+   "drawH": 39,
+   "offX": 13,
+   "offY": 9
+  },
+  "front_walkA": {
+   "x": 48,
+   "y": 0,
+   "drawW": 21,
+   "drawH": 39,
+   "offX": 13,
+   "offY": 9
+  },
+  "front_walkB": {
+   "x": 96,
+   "y": 0,
+   "drawW": 20,
+   "drawH": 39,
+   "offX": 14,
+   "offY": 9
+  },
+  "back_idle": {
+   "x": 144,
+   "y": 0,
+   "drawW": 21,
+   "drawH": 39,
+   "offX": 13,
+   "offY": 9
+  },
+  "back_walkA": {
+   "x": 0,
+   "y": 48,
+   "drawW": 19,
+   "drawH": 39,
+   "offX": 14,
+   "offY": 9
+  },
+  "back_walkB": {
+   "x": 48,
+   "y": 48,
+   "drawW": 20,
+   "drawH": 39,
+   "offX": 14,
+   "offY": 9
+  },
+  "left_idle": {
+   "x": 96,
+   "y": 48,
+   "drawW": 22,
+   "drawH": 40,
+   "offX": 13,
+   "offY": 8
+  },
+  "left_walkA": {
+   "x": 144,
+   "y": 48,
+   "drawW": 21,
+   "drawH": 39,
+   "offX": 13,
+   "offY": 9
+  },
+  "left_walkB": {
+   "x": 0,
+   "y": 96,
+   "drawW": 19,
+   "drawH": 39,
+   "offX": 14,
+   "offY": 9
+  },
+  "right_idle": {
+   "x": 48,
+   "y": 96,
+   "drawW": 18,
+   "drawH": 39,
+   "offX": 15,
+   "offY": 9
+  },
+  "right_walkA": {
+   "x": 96,
+   "y": 96,
+   "drawW": 19,
+   "drawH": 39,
+   "offX": 14,
+   "offY": 9
+  },
+  "right_walkB": {
+   "x": 144,
+   "y": 96,
+   "drawW": 20,
+   "drawH": 39,
+   "offX": 14,
+   "offY": 9
+  }
+ }
+}

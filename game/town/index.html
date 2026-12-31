@@ -18,6 +18,13 @@ canvas{image-rendering:pixelated;background:#000;display:block}
 #acts{position:fixed;left:10px;bottom:10px;display:flex;gap:6px}
 #acts button{font:inherit;background:rgba(42,31,64,.9);color:#f0c96a;border:1px solid #c9a24a;border-radius:8px;padding:8px 12px}
 .empty{visibility:hidden}
+#menu{position:fixed;inset:0;background:rgba(8,6,14,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:10}
+#menu h1{font-size:22px;color:#f0c96a;margin:0 0 4px;font-weight:600}
+#menu p{margin:0 0 14px;color:#c9b27a;font-size:14px;text-align:center;max-width:360px;line-height:1.6}
+#menu button{font:inherit;font-size:16px;width:220px;background:rgba(42,31,64,.9);color:#f0c96a;border:1px solid #c9a24a;border-radius:8px;padding:10px}
+#menu button:hover{background:rgba(70,52,100,.95)}
+#menu .keys{font-size:12px;color:#9c8a66;line-height:1.7;margin-top:10px;text-align:center}
+.hidden{display:none !important}
 @media (pointer:fine){#pad,#acts{display:none}}
 </style>
 </head>
@@ -28,6 +35,18 @@ canvas{image-rendering:pixelated;background:#000;display:block}
   <div class="box" id="stats"></div>
 </div>
 <div id="dlg"></div>
+<div id="menu">
+  <h1>มาริส · เมืองแห่งนักผจญภัย</h1>
+  <p>สำรวจเมืองมาริส พบชาวเมือง 60 คน แต่ละคนมีงานและกิจวัตรของตัวเอง</p>
+  <button id="btnStart">เริ่มเกม</button>
+  <button id="btnHelp">วิธีเล่น</button>
+  <div class="keys hidden" id="helpText">
+    เดิน: ลูกศร / WASD (มือถือ: ปุ่มทิศทาง)<br>
+    คุยกับคน / เข้าอาคาร: E หรือ Enter<br>
+    บิน / ลงจอด: F<br>
+    เมนู / ปิดบทสนทนา: Esc
+  </div>
+</div>
 <div id="pad">
   <div class="empty"></div><button data-k="up">▲</button><div class="empty"></div>
   <button data-k="left">◀</button><div class="empty"></div><button data-k="right">▶</button>
@@ -498,9 +517,11 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   clock.speed = 1.2;
-  if (!dialog) updatePlayer(dt);
-  clock.min = (clock.min + dt * 60 * clock.speed) % (24 * 60);
-  updateNpcs(dt);
+  if (!dialog && !menuOpen) updatePlayer(dt);
+  if (!menuOpen) {
+    clock.min = (clock.min + dt * 60 * clock.speed) % (24 * 60);
+    updateNpcs(dt);
+  }
   render(now);
   updateHud(dt);
   requestAnimationFrame(loop);
@@ -522,9 +543,13 @@ addEventListener("resize", resize);
 addEventListener("keydown", e => {
   const k = { ArrowUp:"up", w:"up", ArrowDown:"down", s:"down", ArrowLeft:"left", a:"left", ArrowRight:"right", d:"right" }[e.key];
   if (k) { keys[k] = true; e.preventDefault(); }
+  if (menuOpen) { if (e.key === "Escape" && !document.getElementById("helpText").classList.contains("hidden")) toggleHelp(false); return; }
   if (e.key === "e" || e.key === "E" || e.key === "Enter") { interact(); }
   if (e.key === "f" || e.key === "F") { player.fly = !player.fly; flash(player.fly ? "บินขึ้นแล้ว" : "ลงจอดแล้ว"); }
-  if (e.key === "Escape" && dialog) { dialog = null; document.getElementById("dlg").style.display = "none"; }
+  if (e.key === "Escape") {
+    if (dialog) { dialog = null; document.getElementById("dlg").style.display = "none"; }
+    else openMenu();
+  }
 });
 addEventListener("keyup", e => {
   const k = { ArrowUp:"up", w:"up", ArrowDown:"down", s:"down", ArrowLeft:"left", a:"left", ArrowRight:"right", d:"right" }[e.key];
@@ -540,6 +565,14 @@ document.querySelectorAll("#acts button").forEach(b => b.addEventListener("click
   if (b.dataset.k === "e") interact();
   if (b.dataset.k === "f") { player.fly = !player.fly; flash(player.fly ? "บินขึ้นแล้ว" : "ลงจอดแล้ว"); }
 }));
+
+// ---------- เมนู ----------
+let menuOpen = true;
+function openMenu() { menuOpen = true; keys.up = keys.down = keys.left = keys.right = false; document.getElementById("menu").classList.remove("hidden"); }
+function closeMenu() { menuOpen = false; document.getElementById("menu").classList.add("hidden"); }
+function toggleHelp(show) { document.getElementById("helpText").classList.toggle("hidden", !show); }
+document.getElementById("btnStart").addEventListener("click", closeMenu);
+document.getElementById("btnHelp").addEventListener("click", () => toggleHelp(document.getElementById("helpText").classList.contains("hidden")));
 
 // ---------- เริ่มเกม ----------
 genMap();
